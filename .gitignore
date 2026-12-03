@@ -1,1 +1,3 @@
 .DS_Store
+blender/*.log
+assets/hall/*.npy

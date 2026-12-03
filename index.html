@@ -13,11 +13,12 @@ window.SHOWROOM_CONFIG = {
   since: "Since 2020",
   heroTitle: "我們走過的每一天",
   heroSub: "A private exhibition · 2020 — 2026",
-  hint: "Scroll",
+  hint: "Scroll · Tap for music",
   outroTitle: "下一站，也一起走。",
   outroSub: "To be continued",
   dwellMs: 900,          // how long the walk pauses at each photograph
-  fxStyle: "luxe",       // "luxe" = fine gold shimmer · "comic" = AICDE FX bursts and words · "off"
+  fxStyle: "luxe",
+  music: true,           // original piano piece; starts on the first click / tap / key press (browsers block sound before that)       // "luxe" = fine gold shimmer · "comic" = AICDE FX bursts and words · "off"
   chapters: [
     { from: 0,  roman: "I",   name: "起點",   place: "公園的午後", light: "#f0d2a8", fog: "#1d1511", arch: "plain" },
     { from: 1,  roman: "II",  name: "台北",   place: "城市日常",   light: "#d6c9f0", fog: "#16131c", arch: "plain" },
@@ -97,17 +98,26 @@ window.SHOWROOM_CONFIG = {
   .outro h2 { font-size:clamp(34px, 5vw, 70px); font-weight:300; letter-spacing:.14em; }
   .outro p { margin-top:20px; color:var(--gold); }
 
+  .snd { position:absolute; right:40px; bottom:64px; pointer-events:auto; background:none; border:0; cursor:pointer; color:var(--taupe);
+         display:flex; align-items:center; gap:10px; padding:8px 0; transition:color .4s ease; }
+  .snd:hover, .snd.on { color:var(--ivory); }
+  .snd .bars { display:flex; align-items:flex-end; gap:2px; height:12px; }
+  .snd .bars i { width:2px; height:3px; background:var(--gold); transition:height .3s ease; }
+  .snd.on .bars i { animation:eq 1.6s ease-in-out infinite; }
+  .snd.on .bars i:nth-child(2) { animation-delay:-.5s; } .snd.on .bars i:nth-child(3) { animation-delay:-1s; }
+  @keyframes eq { 0%,100% { height:3px; } 50% { height:12px; } }
   .fallback { position:fixed; inset:0; display:none; place-items:center; color:var(--taupe); }
   body.nogl .fallback { display:grid; }
 
   @media (max-width:720px) {
     .tl { top:22px; left:22px; } .tr { top:18px; right:22px; } .tr .roman { font-size:24px; }
-    .cap { left:22px; right:22px; bottom:72px; } .meter { left:22px; right:22px; bottom:28px; gap:14px; }
+    .cap { left:22px; right:22px; bottom:72px; } .snd { right:22px; bottom:44px; } .meter { left:22px; right:22px; bottom:28px; gap:14px; }
     .caps { letter-spacing:.3em; }
   }
   @media (prefers-reduced-motion: reduce) { .intro h1, .intro p, .intro .hint { animation-duration:.01s; animation-delay:0s; } }
 </style>
 <script src="assets/aicde-fx.js"></script>
+<script src="assets/music.js"></script>
 <script type="importmap">{ "imports": { "three": "./assets/three.module.min.js", "three/addons/": "./assets/jsm/" } }</script>
 </head>
 <body>
@@ -116,6 +126,7 @@ window.SHOWROOM_CONFIG = {
   <div class="tl caps"><b id="brand"></b><br><span id="since"></span></div>
   <div class="tr" id="tr"><div class="roman serif" id="roman"></div><div class="place caps" id="place"></div></div>
   <div class="cap"><div class="caps" id="capMeta"></div><h2 class="serif" id="capTitle"></h2></div>
+  <button class="snd caps" id="snd" type="button" aria-pressed="false"><span class="bars"><i></i><i></i><i></i></span><span id="sndTxt">Sound off</span></button>
   <div class="meter caps"><span id="y0"></span><span class="line"><i id="bar"></i><em id="dot"></em></span><span id="y1"></span></div>
 </div>
 <div class="intro"><h1 class="serif" id="hTitle"></h1><p class="caps" id="hSub"></p><div class="hint caps" id="hHint"></div></div>
@@ -131,6 +142,7 @@ import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
 import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
 import { BokehPass } from "three/addons/postprocessing/BokehPass.js";
 import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 
 const C = window.SHOWROOM_CONFIG, CH = C.chapters, N = C.photos.length;
 const $ = id => document.getElementById(id);
@@ -149,12 +161,12 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); }
 catch (e) { document.body.classList.add("nogl"); throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio, mobile() ? 1.5 : 2));
-renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMapping = THREE.NoToneMapping;   // lighting is tone-mapped in the Blender bake; photos keep their true colours
 renderer.toneMappingExposure = 1.0;
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(CH[0].fog);
-scene.fog = new THREE.Fog(CH[0].fog, 7, 44);
+scene.fog = new THREE.Fog(CH[0].fog, 10, 56);
 const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 120);
 scene.add(camera);
 
@@ -165,6 +177,7 @@ const LAST = zOf(N - 1), END = LAST - 13, LEN = -END + 12;
 const bendX = z => 1.3 * Math.sin(z * 0.05) + 0.45 * Math.sin(z * 0.13 + 1.3);
 const bendD = z => 1.3 * 0.05 * Math.cos(z * 0.05) + 0.45 * 0.13 * Math.cos(z * 0.13 + 1.3);
 const Z0 = 8;
+const procedural = [];   // the fallback hall, hidden once the baked Blender hall has loaded
 
 function strip(xs, ys, segs = Math.ceil(LEN * 2)) {
   // a surface following the bend: xs/ys are [a,b] across the strip, z runs from Z0 to Z0-LEN
@@ -194,9 +207,9 @@ function plaster(seed, base, seams) {
 const wallTex = plaster(7, "#3b322a", true);
 const wallMat = new THREE.MeshStandardMaterial({ color: "#ffffff", map: wallTex, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
 const L = new THREE.Mesh(strip([-W, -W], [0, HT]), wallMat), R = new THREE.Mesh(strip([W, W], [HT, 0]), wallMat);
-scene.add(L, R);
+scene.add(L, R); procedural.push(L, R);
 const ceil = new THREE.Mesh(strip([-W, W], [HT, HT]), new THREE.MeshStandardMaterial({ color: "#0d0b0a", roughness: 1, side: THREE.DoubleSide }));
-scene.add(ceil);
+scene.add(ceil); procedural.push(ceil);
 
 // polished black floor: a mirror under a glossy dark veil
 const mirror = new Reflector(strip([W, -W], [0, 0]), {
@@ -206,7 +219,7 @@ scene.add(mirror);
 const veil = new THREE.Mesh(strip([W, -W], [0.004, 0.004]), new THREE.MeshStandardMaterial({
   color: "#0c0a09", roughness: 0.42, metalness: 0.1, transparent: true, opacity: 0.8, map: plaster(3, "#2a2420", false)
 }));
-scene.add(veil);
+scene.add(veil); procedural.push(veil);
 
 // light lines: a champagne strip in the ceiling, fine gold lines at the skirting
 const lineMat = (c, fog = true) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false, fog });
@@ -221,7 +234,7 @@ const goldLine = lineMat(new THREE.Color("#c9a86a").multiplyScalar(1.35));
 scene.add(tube(-W + 0.01, 0.09, 0.006, goldLine), tube(W - 0.01, 0.09, 0.006, goldLine));
 // end wall
 const endWall = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, HT), wallMat);
-endWall.position.set(bendX(END), HT / 2, END); endWall.rotation.y = Math.atan(bendD(END)); scene.add(endWall);
+endWall.position.set(bendX(END), HT / 2, END); endWall.rotation.y = Math.atan(bendD(END)); scene.add(endWall); procedural.push(endWall);
 
 // at the end of the hall, a doorway of soft light
 function doorTex() {
@@ -292,15 +305,15 @@ C.photos.forEach((ph, i) => {
   const art = new THREE.Group(); art.position.set(0, PY, 0.03); anchor.add(art);
   const frame = new THREE.Mesh(box, frameMat), mat = new THREE.Mesh(box, matMat.clone());
   const photo = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ color: 0x000000, toneMapped: false }));
-  art.add(frame, mat, photo);
+  art.add(frame, mat, photo); procedural.push(frame, mat);
   const pool = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5 }));
-  pool.position.set(0, PY + 0.35, 0.005); anchor.add(pool);
+  pool.position.set(0, PY + 0.35, 0.005); anchor.add(pool); procedural.push(pool);
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 1.15, HT - PY + 0.4, 32, 1, true), beamMat.clone());
   beam.position.set(0, (HT + PY - 0.4) / 2, 1.0); beam.rotation.x = -0.32; anchor.add(beam);
-  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.16, 20), frameMat); lamp.position.set(0, HT - 0.08, 1.15); anchor.add(lamp);
+  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.16, 20), frameMat); lamp.position.set(0, HT - 0.08, 1.15); anchor.add(lamp); procedural.push(lamp);
   const lens = new THREE.Mesh(new THREE.CircleGeometry(0.06, 20), lineMat(new THREE.Color("#ffe6c6").multiplyScalar(3)));
   lens.rotation.x = Math.PI / 2; lens.position.set(0, HT - 0.165, 1.15); anchor.add(lens);
-  const card = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.216), new THREE.MeshStandardMaterial({ map: placard(i, ph), roughness: 0.85 }));
+  const card = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.216), new THREE.MeshBasicMaterial({ map: placard(i, ph), color: 0xd8d2c8 }));
   anchor.add(card);
   const work = { i, anchor, art, photo, frame, mat, pool, beam, card, lit: 0, shown: false, view: 0, w: 1.2, h: 1.6 };
   const layout = (w, h) => {
@@ -312,7 +325,7 @@ C.photos.forEach((ph, i) => {
   };
   layout(1.2, 1.6);
   loader.load(ph.src, tex => {
-    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = renderer.capabilities.getMaxAnisotropy();
     photo.material.map = tex; photo.material.needsUpdate = true;
     const a = tex.image.width / tex.image.height, h = a > 1 ? 1.25 : 1.7;
     layout(h * a, h);
@@ -337,18 +350,39 @@ const portalZ = k => (k === 0 ? 2.5 : zOf(CH[k].from) + GAP * 0.5);
 CH.forEach((ch, k) => {
   const z = portalZ(k), g = new THREE.Group(), m = ch.arch === "torii" ? lacquer : bronze;
   g.position.set(bendX(z), 0, z); g.rotation.y = Math.atan(bendD(z));
-  [-1, 1].forEach(s => { const p = new THREE.Mesh(box, m); p.scale.set(0.34, HT, 0.42); p.position.set(s * (W - 0.17), HT / 2, 0); g.add(p);
+  [-1, 1].forEach(s => { const p = new THREE.Mesh(box, m); p.scale.set(0.34, HT, 0.42); p.position.set(s * (W - 0.17), HT / 2, 0); g.add(p); procedural.push(p);
     const gl = new THREE.Mesh(box, goldLine); gl.scale.set(0.012, HT - 0.7, 0.012); gl.position.set(s * (W - 0.36), HT / 2 - 0.35, 0.215); g.add(gl); });
-  const lintel = new THREE.Mesh(box, m); lintel.scale.set(W * 2, 0.62, 0.42); lintel.position.set(0, HT - 0.31, 0); g.add(lintel);
+  const lintel = new THREE.Mesh(box, m); lintel.scale.set(W * 2, 0.62, 0.42); lintel.position.set(0, HT - 0.31, 0); g.add(lintel); procedural.push(lintel);
   if (ch.arch === "torii") {
-    const kasagi = new THREE.Mesh(box, black); kasagi.scale.set(W * 2 + 0.9, 0.12, 0.5); kasagi.position.set(0, HT - 0.02, 0); g.add(kasagi);
-    const nuki = new THREE.Mesh(box, m); nuki.scale.set(W * 2 + 0.3, 0.16, 0.3); nuki.position.set(0, HT - 1.05, 0); g.add(nuki);
+    const kasagi = new THREE.Mesh(box, black); kasagi.scale.set(W * 2 + 0.9, 0.12, 0.5); kasagi.position.set(0, HT - 0.02, 0); g.add(kasagi); procedural.push(kasagi);
+    const nuki = new THREE.Mesh(box, m); nuki.scale.set(W * 2 + 0.3, 0.16, 0.3); nuki.position.set(0, HT - 1.05, 0); g.add(nuki); procedural.push(nuki);
   }
   const under = new THREE.Mesh(box, goldLine); under.scale.set(W * 2 - 0.7, 0.012, 0.012); under.position.set(0, HT - 0.64, 0.215); g.add(under);
   const label = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.48), new THREE.MeshBasicMaterial({ map: portalText(ch), transparent: true, toneMapped: false }));
   label.position.set(0, HT - 0.32, 0.215); g.add(label);
   scene.add(g);
 });
+
+/* ---------- the baked hall (Blender + Cycles, see blender/build_hall.py) ---------- */
+const bakedLights = [amb, hemi, endGlow, camLight, ...spots];
+new GLTFLoader().load("assets/hall/hall.glb", gltf => {
+  const tl = new THREE.TextureLoader(), maps = {};
+  const lm = ci => maps[ci] || (maps[ci] = tl.load(`assets/hall/lm_${pad(ci)}.webp`, t => { t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; }));
+  gltf.scene.traverse(o => {
+    if (!o.isMesh) return;
+    let p = o; while (p && !/^chunk_\d+/.test(p.name)) p = p.parent;
+    const ci = p ? +p.name.match(/\d+/)[0] : 0, name = o.material.name;
+    if (name === "photo") { o.visible = false; return; }
+    const m = new THREE.MeshBasicMaterial({ map: lm(ci), side: name === "slot" ? THREE.DoubleSide : THREE.FrontSide });
+    if (name === "floor") { m.transparent = true; m.opacity = 0.86; }   // the polished floor lets a little reflection through
+    o.material = m;
+  });
+  scene.add(gltf.scene);
+  procedural.forEach(o => (o.visible = false));
+  bakedLights.forEach(l => (l.visible = false));
+  mirror.position.y = -0.004;
+  window.__gallery.baked = true;
+}, undefined, e => console.warn("baked hall unavailable, using the fallback hall", e));
 
 /* ---------- dust in the light ---------- */
 const DN = 1400, dPos = new Float32Array(DN * 3), dSeed = new Float32Array(DN);
@@ -381,7 +415,7 @@ composer.addPass(new ShaderPass({
       gl_FragColor = (m < 60000.0 && m > -1.0) ? vec4(min(c.rgb, vec3(24.0)), c.a) : vec4(0.0, 0.0, 0.0, 1.0); }`
 }));
 composer.addPass(bokeh);
-const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.7, 0.92);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.7, 0.96);
 composer.addPass(bloom);
 const film = new ShaderPass({
   uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uAspect: { value: 1 } },
@@ -391,7 +425,7 @@ const film = new ShaderPass({
     void main(){ vec4 c = texture2D(tDiffuse, vUv);
       vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0); float v = smoothstep(1.05, 0.28, length(q));
       c.rgb *= mix(0.42, 1.0, v);
-      c.rgb += (h(vUv * 1000.0 + uT) - 0.5) * 0.028;
+      c.rgb += (h(vUv * 1000.0 + uT) - 0.5) * 0.018;
       gl_FragColor = c; }`
 });
 composer.addPass(film);
@@ -401,28 +435,38 @@ composer.addPass(new OutputPass());
 const VIEW = 1.25;                                             // the camera stops this far before a photo, then turns to it
 const stops = works.map(w => zOf(w.i) + VIEW);
 const MINZ = 6, MAXZ = END + 7;
-let targetZ = MINZ, camZ = MINZ, holdUntil = 0, pressure = 0, walked = false;
+let targetZ = MINZ, camZ = MINZ, walked = false;
+// a stop "locks" the walk: it holds from the moment the camera has actually arrived, for dwellFor ms,
+// and the rest of the same scroll gesture (trackpad momentum, a fast flick) is swallowed, so no photo can be skipped
+let locked = false, arrived = 0, dwellFor = 0, lastInput = 0;
+const MAXSPEED = 7;   // hall units per second: you always see yourself walk from one photo to the next
+function lockAt(z, ms) { targetZ = z; locked = true; arrived = 0; dwellFor = ms; }
 function clampZ(z) { return Math.max(MAXZ, Math.min(MINZ, z)); }
 function startWalk() { if (!walked) { walked = true; document.body.classList.add("walking"); } }
 function walk(dz) {
   const now = performance.now();
+  dz = Math.max(-1.4, Math.min(1.4, dz));
   if (Math.abs(dz) > 0.01) startWalk();
-  if (now < holdUntil) { pressure += Math.abs(dz); if (pressure < 2.4) return; holdUntil = 0; }
+  const quiet = now - lastInput > 180; lastInput = now;      // a pause in the input means a new gesture
+  if (locked) {
+    if (!arrived || now < arrived + dwellFor) return;                   // still walking there, or still looking
+    if (!quiet && now < arrived + dwellFor * 2.4) return;              // same flick: let its momentum die out
+    locked = false;
+  }
   const from = targetZ, to = clampZ(from - dz);
   let hit = null;
   if (dz > 0) stops.forEach(s => { if (s < from - 0.05 && s >= to && (hit === null || s > hit)) hit = s; });
   else stops.forEach(s => { if (s > from + 0.05 && s <= to && (hit === null || s < hit)) hit = s; });
-  if (hit !== null) { targetZ = hit; holdUntil = now + C.dwellMs; pressure = 0; } else targetZ = to;
+  if (hit !== null) lockAt(hit, C.dwellMs); else targetZ = to;
 }
 addEventListener("wheel", e => { e.preventDefault(); walk(e.deltaY * 0.0105); }, { passive: false });
 let touchY = null;
-addEventListener("touchstart", e => { touchY = e.touches[0].clientY; }, { passive: true });
+addEventListener("touchstart", e => { touchY = e.touches[0].clientY; lastInput = 0; }, { passive: true });
 addEventListener("touchmove", e => { if (touchY == null) return; const y = e.touches[0].clientY; walk((touchY - y) * 0.028); touchY = y; }, { passive: true });
 function goStop(dir) {
   startWalk();
   const list = dir > 0 ? stops.filter(s => s < targetZ - 0.05) : stops.filter(s => s > targetZ + 0.05);
-  targetZ = list.length ? (dir > 0 ? Math.max(...list) : Math.min(...list)) : (dir > 0 ? MAXZ : MINZ);
-  holdUntil = performance.now() + C.dwellMs;
+  if (list.length) lockAt(dir > 0 ? Math.max(...list) : Math.min(...list), C.dwellMs); else { targetZ = dir > 0 ? MAXZ : MINZ; locked = false; }
 }
 addEventListener("keydown", e => {
   if (["ArrowDown", "PageDown", " ", "ArrowRight"].includes(e.key)) { e.preventDefault(); goStop(1); }
@@ -442,8 +486,20 @@ canvas.addEventListener("pointerup", e => {
   if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 8) return;
   mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mouse, camera);
   const hit = ray.intersectObjects(photos)[0];
-  if (hit) { const w = works.find(w => w.photo === hit.object); startWalk(); targetZ = stops[w.i]; holdUntil = performance.now() + C.dwellMs * 3; pressure = 0; }
+  if (hit) { const w = works.find(w => w.photo === hit.object); startWalk(); lockAt(stops[w.i], C.dwellMs * 3); }
 });
+
+/* ---------- music ---------- */
+const MU = window.GalleryMusic, sndBtn = $("snd");
+function sndUI() { const on = !!(MU && MU.on); sndBtn.classList.toggle("on", on); sndBtn.setAttribute("aria-pressed", on); $("sndTxt").textContent = on ? "Sound on" : "Sound off"; }
+if (!MU || !C.music) sndBtn.hidden = true;
+let musicAsked = false;
+function firstGesture(e) {
+  if (musicAsked || !MU || !C.music || (e && e.target === sndBtn)) return;
+  musicAsked = true; MU.start().then(sndUI); sndUI();
+}
+["pointerdown", "keydown", "touchend"].forEach(ev => addEventListener(ev, firstGesture, { passive: true }));
+sndBtn.addEventListener("click", () => { musicAsked = true; MU.toggle(); setTimeout(sndUI, 30); });
 
 /* ---------- hit effects (AICDE FX engine) ---------- */
 const FX = window.AUIFX;
@@ -510,8 +566,10 @@ const lookS = new THREE.Vector3(bendX(MINZ - 6), EYE, MINZ - 6);
 let endShown = false, t0 = performance.now(), lastFocus = 4, prevNow = performance.now();
 const ease = (rate, dt) => (reduce ? 1 : 1 - Math.exp(-rate * dt));   // frame-rate independent smoothing
 function frame(now) {
-  const t = (now - t0) / 1000, dt = Math.min(0.1, Math.max(0, (now - prevNow) / 1000)); prevNow = now;
-  camZ += (targetZ - camZ) * ease(2.6, dt);
+  const t = (now - t0) / 1000, dt = Math.min(0.25, Math.max(0, (now - prevNow) / 1000)); prevNow = now;
+  const step = (targetZ - camZ) * ease(2.6, dt);
+  camZ += reduce ? step : Math.max(-MAXSPEED * dt, Math.min(MAXSPEED * dt, step));
+  if (locked && !arrived && Math.abs(camZ - targetZ) < 0.12) arrived = now;
   // which photograph are we standing at, and how far have we turned towards it
   let best = -1, bv = 0;
   works.forEach(w => { const d = Math.abs(camZ - stops[w.i]); const v = Math.max(0, 1 - d / 1.9); const s = v * v * (3 - 2 * v); w.view = s; if (s > bv) { bv = s; best = w.i; } });
@@ -535,7 +593,7 @@ function frame(now) {
     const near = Math.max(0, 1 - Math.abs(ahead - 3) / 8);
     const want = 0.32 + 0.48 * near + 0.2 * w.view;
     w.lit += (want - w.lit) * ease(3.2, dt);
-    const b = 0.18 + 0.72 * w.lit; w.photo.material.color.setRGB(b, b * 0.985, b * 0.965);
+    const b = 0.2 + 0.72 * w.lit; w.photo.material.color.setRGB(b, b * 0.985, b * 0.965);
     w.mat.material.emissiveIntensity = 0.04 + 0.26 * w.lit;
     w.pool.material.opacity = 0.15 + 0.6 * w.lit; w.beam.material.uniforms.uI.value = 0.3 + 1.2 * w.lit;
     if (w.view > 0.97 && !w.shown) { w.shown = true; setTimeout(() => fxArrive(w), 60); }
@@ -545,10 +603,11 @@ function frame(now) {
   // depth of field focuses on what you're looking at
   const focusD = best >= 0 && bv > 0.3 ? camera.position.distanceTo(tgt) : 9;
   lastFocus += (focusD - lastFocus) * ease(3.2, dt); bokeh.uniforms.focus.value = lastFocus;
-  bokeh.uniforms.aperture.value = 0.0006 + 0.0016 * bv;
+  bokeh.uniforms.aperture.value = 0.0011 * (1 - bv) + 0.00025;   // at a photo: a narrow blur so the photo itself stays sharp
 
   const viewing = best >= 0 && bv > 0.6;
   document.body.classList.toggle("viewing", viewing);
+  if (MU) MU.setMood(viewing ? 1 : 0);
   if (viewing) { const ph = C.photos[best]; $("capMeta").textContent = `№ ${pad(best + 1)}   ·   ${ph.date.replaceAll("-", " . ")}`; $("capTitle").textContent = ph.title; }
 
   // chapter and colour grade
@@ -569,7 +628,7 @@ function frame(now) {
   spots.forEach(s => { const w = works[s.userData.w]; const want = w ? 14 * w.lit : 0; s.intensity += (want - s.intensity) * ease(4, dt); });
 
   const atEnd = camZ < LAST - 4;
-  if (atEnd !== endShown) { endShown = atEnd; document.body.classList.toggle("end", atEnd); if (atEnd) setTimeout(fxEnd, 900); }
+  if (atEnd !== endShown) { endShown = atEnd; document.body.classList.toggle("end", atEnd); if (MU) MU.setEnd(atEnd); if (atEnd) setTimeout(fxEnd, 900); }
   const prog = (MINZ - camZ) / (MINZ - MAXZ);
   $("bar").style.width = $("dot").style.left = (prog * 100).toFixed(2) + "%";
 
@@ -578,7 +637,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__gallery = { scene, mirror, veil, bokeh, bloom, film, composer, renderer, camera, works, stops, get camZ() { return camZ; }, get targetZ() { return targetZ; }, walk, goStop };
+window.__gallery = { scene, mirror, veil, bokeh, bloom, film, composer, renderer, camera, works, stops, get camZ() { return camZ; }, get targetZ() { return targetZ; }, get locked() { return locked; }, walk, goStop };
 </script>
 </body>
 </html>
