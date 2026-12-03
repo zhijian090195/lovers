@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0908">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230b0908'/%3E%3Crect x='18' y='14' width='28' height='36' fill='none' stroke='%23c9a86a' stroke-width='2'/%3E%3C/svg%3E">
+<title>我們走過的每一天 — A Gallery of Us</title>
+<script>
+window.SHOWROOM_CONFIG = {
+  brand: "A GALLERY OF US",
+  since: "Since 2020",
+  heroTitle: "我們走過的每一天",
+  heroSub: "A private exhibition · 2020 — 2026",
+  hint: "Scroll",
+  outroTitle: "下一站，也一起走。",
+  outroSub: "To be continued",
+  dwellMs: 900,          // how long the walk pauses at each photograph
+  fxStyle: "luxe",       // "luxe" = fine gold shimmer · "comic" = AICDE FX bursts and words · "off"
+  chapters: [
+    { from: 0,  roman: "I",   name: "起點",   place: "公園的午後", light: "#f0d2a8", fog: "#1d1511", arch: "plain" },
+    { from: 1,  roman: "II",  name: "台北",   place: "城市日常",   light: "#d6c9f0", fog: "#16131c", arch: "plain" },
+    { from: 7,  roman: "III", name: "陽明山", place: "花季",       light: "#f0cfdc", fog: "#1c1317", arch: "plain" },
+    { from: 9,  roman: "IV",  name: "日本",   place: "跨年",       light: "#f4bf98", fog: "#1f110c", arch: "torii" },
+    { from: 12, roman: "V",   name: "城市",   place: "夜裡的光",   light: "#f2cf8e", fog: "#1d140b", arch: "plain" },
+    { from: 16, roman: "VI",  name: "水邊",   place: "旅行的午後", light: "#bcd3e6", fog: "#11151b", arch: "plain" }
+  ],
+  photos: [
+    { src: "assets/photos/p01.webp", date: "2020-02-04", title: "最早的一張合照" },
+    { src: "assets/photos/p02.webp", date: "2022-06-18", title: "一起去看球" },
+    { src: "assets/photos/p03.webp", date: "2022-07-02", title: "大包小包的戰利品" },
+    { src: "assets/photos/p04.webp", date: "2022-10-14", title: "戴著口罩也要合照" },
+    { src: "assets/photos/p05.webp", date: "2022-10-15", title: "古琴前的妳" },
+    { src: "assets/photos/p06.webp", date: "2022-10-21", title: "串燒好吃嗎" },
+    { src: "assets/photos/p07.webp", date: "2023-01-30", title: "一束玫瑰" },
+    { src: "assets/photos/p08.webp", date: "2023-03-25", title: "櫻花下" },
+    { src: "assets/photos/p09.webp", date: "2023-03-25", title: "海芋田裡" },
+    { src: "assets/photos/p10.webp", date: "2023-12-31", title: "鳥居與年末" },
+    { src: "assets/photos/p11.webp", date: "2024-01-01", title: "新年的第一天" },
+    { src: "assets/photos/p12.webp", date: "2024-01-04", title: "冬天的圍巾" },
+    { src: "assets/photos/p13.webp", date: "2025-10-26", title: "分你一口" },
+    { src: "assets/photos/p14.webp", date: "2025-12-07", title: "一起出門" },
+    { src: "assets/photos/p15.webp", date: "2026-02-09", title: "又是新的一年" },
+    { src: "assets/photos/p16.webp", date: "2026-04-26", title: "夜裡的熱鬧" },
+    { src: "assets/photos/p17.webp", date: "2026-05-23", title: "水邊的午後" },
+    { src: "assets/photos/p18.webp", date: "2026-05-24", title: "晚安前的自拍" },
+    { src: "assets/photos/p19.webp", date: "2026-05-25", title: "窗外的風景" }
+  ]
+};
+</script>
+<style>
+  :root { --ink:#0b0908; --ivory:#efe7da; --taupe:#8f8476; --gold:#c9a86a; --hair:rgba(239,231,218,.18); }
+  * { box-sizing:border-box; margin:0; padding:0; }
+  html, body { height:100%; background:var(--ink); color:var(--ivory); overflow:hidden; }
+  body { font:300 15px/1.6 "PingFang TC", "Noto Sans TC", "Helvetica Neue", sans-serif; -webkit-font-smoothing:antialiased; }
+  .serif { font-family: "Didot", "Bodoni 72", "Songti TC", "Noto Serif TC", Georgia, serif; }
+  .caps { font-family: "Didot", "Bodoni 72", Georgia, serif; font-size:11px; letter-spacing:.42em; text-transform:uppercase; }
+  #stage { position:fixed; inset:0; width:100%; height:100%; display:block; touch-action:none; opacity:0; transition:opacity 2.4s ease; }
+  body.ready #stage { opacity:1; }
+  #stage.hover { cursor:pointer; }
+
+  .hud { position:fixed; inset:0; pointer-events:none; z-index:2; }
+  .hud * { text-shadow:0 1px 14px rgba(0,0,0,.7); }
+  .tl { position:absolute; top:34px; left:40px; color:var(--taupe); }
+  .tl b { color:var(--ivory); font-weight:400; }
+  .tr { position:absolute; top:28px; right:40px; text-align:right; transition:opacity .9s ease, transform .9s ease; }
+  .tr.swap { opacity:0; transform:translateY(-6px); }
+  .tr .roman { font-size:30px; line-height:1; color:var(--gold); font-weight:400; letter-spacing:.06em; }
+  .tr .place { margin-top:8px; color:var(--ivory); }
+  .tr .place span { color:var(--taupe); }
+
+  .cap { position:absolute; left:40px; bottom:86px; max-width:520px; opacity:0; filter:blur(8px); transform:translateY(10px);
+         transition:opacity 1.1s ease, filter 1.1s ease, transform 1.1s cubic-bezier(.2,.7,.2,1); }
+  body.viewing .cap { opacity:1; filter:none; transform:none; }
+  .cap .caps { color:var(--gold); }
+  .cap h2 { font-size:clamp(30px, 3.6vw, 46px); font-weight:400; line-height:1.2; margin-top:12px; letter-spacing:.04em; }
+
+  .meter { position:absolute; left:40px; right:40px; bottom:40px; display:flex; align-items:center; gap:22px; color:var(--taupe); }
+  .meter .line { flex:1; height:1px; background:var(--hair); position:relative; }
+  .meter .line i { position:absolute; left:0; top:0; height:1px; width:0; background:var(--gold); }
+  .meter .line em { position:absolute; top:-3px; width:7px; height:7px; margin-left:-3.5px; background:var(--gold); transform:rotate(45deg); left:0; }
+
+  .intro { position:fixed; inset:0; z-index:3; display:grid; place-content:center; text-align:center; pointer-events:none;
+           background:radial-gradient(ellipse at center, rgba(11,9,8,.35), rgba(11,9,8,.92) 70%); transition:opacity 1.6s ease; }
+  body.walking .intro { opacity:0; }
+  .intro h1 { font-size:clamp(40px, 6vw, 84px); font-weight:300; letter-spacing:.16em; opacity:0; animation:in 2.2s .4s ease forwards; }
+  .intro p { margin-top:22px; color:var(--gold); opacity:0; animation:in 2s 1.1s ease forwards; }
+  .intro .hint { margin:64px auto 0; color:var(--taupe); opacity:0; animation:in 2s 1.8s ease forwards; }
+  .intro .hint::after { content:""; display:block; width:1px; height:46px; margin:16px auto 0; background:linear-gradient(var(--gold), transparent); animation:drip 2.4s 2s ease-in-out infinite; transform-origin:top; }
+  @keyframes in { from { opacity:0; letter-spacing:.3em; } to { opacity:1; } }
+  @keyframes drip { 0% { transform:scaleY(0); opacity:1; } 60% { transform:scaleY(1); opacity:1; } 100% { transform:scaleY(1); opacity:0; } }
+
+  .outro { position:fixed; inset:0; z-index:2; display:grid; place-content:center; text-align:center; pointer-events:none; opacity:0; transition:opacity 2s ease; }
+  body.end .outro { opacity:1; }
+  body.end .cap { opacity:0; }
+  .outro h2 { font-size:clamp(34px, 5vw, 70px); font-weight:300; letter-spacing:.14em; }
+  .outro p { margin-top:20px; color:var(--gold); }
+
+  .fallback { position:fixed; inset:0; display:none; place-items:center; color:var(--taupe); }
+  body.nogl .fallback { display:grid; }
+
+  @media (max-width:720px) {
+    .tl { top:22px; left:22px; } .tr { top:18px; right:22px; } .tr .roman { font-size:24px; }
+    .cap { left:22px; right:22px; bottom:72px; } .meter { left:22px; right:22px; bottom:28px; gap:14px; }
+    .caps { letter-spacing:.3em; }
+  }
+  @media (prefers-reduced-motion: reduce) { .intro h1, .intro p, .intro .hint { animation-duration:.01s; animation-delay:0s; } }
+</style>
+<script src="assets/aicde-fx.js"></script>
+<script type="importmap">{ "imports": { "three": "./assets/three.module.min.js", "three/addons/": "./assets/jsm/" } }</script>
+</head>
+<body>
+<canvas id="stage" aria-label="一條私人美術館長廊，牆上依時間掛著兩個人的照片"></canvas>
+<div class="hud">
+  <div class="tl caps"><b id="brand"></b><br><span id="since"></span></div>
+  <div class="tr" id="tr"><div class="roman serif" id="roman"></div><div class="place caps" id="place"></div></div>
+  <div class="cap"><div class="caps" id="capMeta"></div><h2 class="serif" id="capTitle"></h2></div>
+  <div class="meter caps"><span id="y0"></span><span class="line"><i id="bar"></i><em id="dot"></em></span><span id="y1"></span></div>
+</div>
+<div class="intro"><h1 class="serif" id="hTitle"></h1><p class="caps" id="hSub"></p><div class="hint caps" id="hHint"></div></div>
+<div class="outro"><h2 class="serif" id="oTitle"></h2><p class="caps" id="oSub"></p></div>
+<div class="fallback"><p>這個頁面需要 WebGL。</p></div>
+
+<script type="module">
+import * as THREE from "three";
+import { Reflector } from "three/addons/objects/Reflector.js";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { ShaderPass } from "three/addons/postprocessing/ShaderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { BokehPass } from "three/addons/postprocessing/BokehPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+const C = window.SHOWROOM_CONFIG, CH = C.chapters, N = C.photos.length;
+const $ = id => document.getElementById(id);
+const pad = n => String(n).padStart(2, "0");
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const mobile = () => innerWidth < 720;
+
+$("brand").textContent = C.brand; $("since").textContent = C.since;
+$("hTitle").textContent = C.heroTitle; $("hSub").textContent = C.heroSub; $("hHint").textContent = C.hint;
+$("oTitle").textContent = C.outroTitle; $("oSub").textContent = C.outroSub;
+$("y0").textContent = C.photos[0].date.slice(0, 4); $("y1").textContent = C.photos[N - 1].date.slice(0, 4);
+
+/* ---------- renderer ---------- */
+const canvas = $("stage");
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: "high-performance" }); }
+catch (e) { document.body.classList.add("nogl"); throw e; }
+renderer.setPixelRatio(Math.min(devicePixelRatio, mobile() ? 1.5 : 2));
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(CH[0].fog);
+scene.fog = new THREE.Fog(CH[0].fog, 7, 44);
+const camera = new THREE.PerspectiveCamera(50, 1, 0.05, 120);
+scene.add(camera);
+
+/* ---------- the hall: a gently curving gallery ---------- */
+const W = 3.4, HT = 4.2, EYE = 1.6, GAP = 6.6, START = -8, PY = 1.68;
+const zOf = i => START - i * GAP;
+const LAST = zOf(N - 1), END = LAST - 13, LEN = -END + 12;
+const bendX = z => 1.3 * Math.sin(z * 0.05) + 0.45 * Math.sin(z * 0.13 + 1.3);
+const bendD = z => 1.3 * 0.05 * Math.cos(z * 0.05) + 0.45 * 0.13 * Math.cos(z * 0.13 + 1.3);
+const Z0 = 8;
+
+function strip(xs, ys, segs = Math.ceil(LEN * 2)) {
+  // a surface following the bend: xs/ys are [a,b] across the strip, z runs from Z0 to Z0-LEN
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= segs; i++) {
+    const z = Z0 - (LEN * i) / segs, bx = bendX(z);
+    pos.push(bx + xs[0], ys[0], z, bx + xs[1], ys[1], z);
+    uv.push(0, (Z0 - z) / 2, 1, (Z0 - z) / 2);
+    if (i < segs) { const a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx); g.computeVertexNormals();
+  return g;
+}
+function plaster(seed, base, seams) {
+  const s = 512, cv = document.createElement("canvas"); cv.width = cv.height = s;
+  const g = cv.getContext("2d"); let r = seed;
+  const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = base; g.fillRect(0, 0, s, s);
+  for (let i = 0; i < 26000; i++) { const v = rnd(); g.fillStyle = `rgba(${v > .5 ? 255 : 0},${v > .5 ? 240 : 0},${v > .5 ? 220 : 0},${0.018 + rnd() * 0.03})`; g.fillRect(rnd() * s, rnd() * s, 1 + rnd() * 2, 1 + rnd() * 2); }
+  if (seams) { g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(0, 0, s, 2); g.fillStyle = "rgba(255,240,220,.04)"; g.fillRect(0, 2, s, 1); }
+  const t = new THREE.CanvasTexture(cv); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  return t;
+}
+const wallTex = plaster(7, "#3b322a", true);
+const wallMat = new THREE.MeshStandardMaterial({ color: "#ffffff", map: wallTex, roughness: 0.95, metalness: 0, side: THREE.DoubleSide });
+const L = new THREE.Mesh(strip([-W, -W], [0, HT]), wallMat), R = new THREE.Mesh(strip([W, W], [HT, 0]), wallMat);
+scene.add(L, R);
+const ceil = new THREE.Mesh(strip([-W, W], [HT, HT]), new THREE.MeshStandardMaterial({ color: "#0d0b0a", roughness: 1, side: THREE.DoubleSide }));
+scene.add(ceil);
+
+// polished black floor: a mirror under a glossy dark veil
+const mirror = new Reflector(strip([W, -W], [0, 0]), {
+  textureWidth: Math.round(innerWidth * 0.5), textureHeight: Math.round(innerHeight * 0.5), color: 0x8a8580, clipBias: 0.003
+});
+scene.add(mirror);
+const veil = new THREE.Mesh(strip([W, -W], [0.004, 0.004]), new THREE.MeshStandardMaterial({
+  color: "#0c0a09", roughness: 0.42, metalness: 0.1, transparent: true, opacity: 0.8, map: plaster(3, "#2a2420", false)
+}));
+scene.add(veil);
+
+// light lines: a champagne strip in the ceiling, fine gold lines at the skirting
+const lineMat = (c, fog = true) => new THREE.MeshBasicMaterial({ color: c, toneMapped: false, fog });
+const stripColor = new THREE.Color(CH[0].light).multiplyScalar(2.6);
+const ceilLine = lineMat(stripColor, false); ceilLine.side = THREE.DoubleSide;   // the light strip stays visible the whole way: it leads the eye
+function tube(x, y, r, mat) {
+  const pts = []; for (let z = Z0; z > Z0 - LEN; z -= 1) pts.push(new THREE.Vector3(bendX(z) + x, y, z));
+  return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.ceil(LEN), r, 6, false), mat);
+}
+scene.add(new THREE.Mesh(strip([-0.04, 0.04], [HT - 0.006, HT - 0.006]), ceilLine));
+const goldLine = lineMat(new THREE.Color("#c9a86a").multiplyScalar(1.35));
+scene.add(tube(-W + 0.01, 0.09, 0.006, goldLine), tube(W - 0.01, 0.09, 0.006, goldLine));
+// end wall
+const endWall = new THREE.Mesh(new THREE.PlaneGeometry(W * 2, HT), wallMat);
+endWall.position.set(bendX(END), HT / 2, END); endWall.rotation.y = Math.atan(bendD(END)); scene.add(endWall);
+
+// at the end of the hall, a doorway of soft light
+function doorTex() {
+  const w = 256, h = 512, cv = document.createElement("canvas"); cv.width = w; cv.height = h; const g = cv.getContext("2d");
+  const gr = g.createLinearGradient(0, h, 0, 0); gr.addColorStop(0, "rgba(255,236,210,1)"); gr.addColorStop(0.7, "rgba(255,226,196,.85)"); gr.addColorStop(1, "rgba(255,220,190,.55)");
+  g.fillStyle = gr; g.fillRect(0, 0, w, h);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const door = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 3.1), new THREE.MeshBasicMaterial({ map: doorTex(), color: new THREE.Color(1.6, 1.5, 1.4), toneMapped: false, fog: false }));
+door.position.set(0, 1.55, 0.01); endWall.add(door);
+const doorHalo = new THREE.Mesh(new THREE.PlaneGeometry(6, 5.2), new THREE.MeshBasicMaterial({ map: poolTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.55, fog: false }));
+doorHalo.position.set(0, 1.7, 0.02); endWall.add(doorHalo);
+
+/* ---------- lights ---------- */
+const amb = new THREE.AmbientLight(CH[0].light, 0.32); scene.add(amb);
+const hemi = new THREE.HemisphereLight(CH[0].light, "#0b0908", 0.8); scene.add(hemi);
+// four real spotlights follow the works nearest to you
+const spots = [0, 1, 2, 3].map(() => { const s = new THREE.SpotLight("#ffe0bc", 0, 8.5, 0.5, 0.75, 1.3); scene.add(s, s.target); s.userData.w = -1; return s; });
+// a soft glow at the far end gives the hall a direction
+const endGlow = new THREE.PointLight(CH[0].light, 6, 14, 1.4); scene.add(endGlow);
+const camLight = new THREE.PointLight("#ffe2c4", 5, 9, 1.8); camLight.position.set(0, 0.5, 0.4); camera.add(camLight);
+
+/* ---------- soft spotlight assets: beam + wall pool ---------- */
+const beamMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  uniforms: { uC: { value: new THREE.Color("#ffdcb0") }, uI: { value: 1 } },
+  vertexShader: `varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+    void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position,1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `uniform vec3 uC; uniform float uI; varying vec2 vUv; varying vec3 vN; varying vec3 vV;
+    void main(){ float edge = pow(abs(dot(vN, vV)), 1.6); float fall = smoothstep(0.0, 1.0, vUv.y) * (1.0 - vUv.y * 0.35);
+      gl_FragColor = vec4(uC * edge * fall * 0.065 * uI, 1.0); }`
+});
+function poolTexture() {
+  const s = 256, cv = document.createElement("canvas"); cv.width = cv.height = s; const g = cv.getContext("2d");
+  const gr = g.createRadialGradient(s / 2, s * 0.42, 0, s / 2, s * 0.5, s / 2);
+  gr.addColorStop(0, "rgba(255,226,190,.55)"); gr.addColorStop(0.45, "rgba(255,210,170,.16)"); gr.addColorStop(1, "rgba(255,200,160,0)");
+  g.fillStyle = gr; g.fillRect(0, 0, s, s);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
+}
+const poolTex = poolTexture();
+
+/* ---------- museum placard ---------- */
+function placard(i, ph) {
+  const w = 600, h = 360, cv = document.createElement("canvas"); cv.width = w; cv.height = h; const g = cv.getContext("2d");
+  g.fillStyle = "#e8e0d2"; g.fillRect(0, 0, w, h);
+  g.fillStyle = "#8a6f45"; g.font = '400 26px "Didot", "Bodoni 72", Georgia, serif'; g.fillText(`№ ${pad(i + 1)}`, 44, 74);
+  g.fillStyle = "#1c1814"; g.font = '400 50px "Songti TC", "Noto Serif TC", serif';
+  let size = 50; while (g.measureText(ph.title).width > w - 88 && size > 30) { size -= 2; g.font = `400 ${size}px "Songti TC", "Noto Serif TC", serif`; }
+  g.fillText(ph.title, 44, 176);
+  g.fillStyle = "#6e665c"; g.font = '400 24px "Didot", "Bodoni 72", Georgia, serif'; g.fillText(ph.date.replaceAll("-", " . "), 44, 252);
+  g.fillStyle = "#b9a37a"; g.fillRect(44, 290, 60, 2);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+
+/* ---------- the photographs ---------- */
+const loader = new THREE.TextureLoader();
+const works = [];
+const matMat = new THREE.MeshStandardMaterial({ color: "#ece5d8", roughness: 0.9, emissive: "#efe4d0", emissiveIntensity: 0 });
+const frameMat = new THREE.MeshStandardMaterial({ color: "#16120f", roughness: 0.32, metalness: 0.65 });
+const box = new THREE.BoxGeometry(1, 1, 1), quad = new THREE.PlaneGeometry(1, 1);
+let loaded = 0;
+C.photos.forEach((ph, i) => {
+  const side = i % 2 === 0 ? -1 : 1, z = zOf(i);
+  const anchor = new THREE.Group();                         // sits on the wall, faces into the hall
+  anchor.position.set(bendX(z) + side * (W - 0.012), 0, z);
+  anchor.rotation.y = -side * Math.PI / 2 + Math.atan(bendD(z));
+  scene.add(anchor);
+  const art = new THREE.Group(); art.position.set(0, PY, 0.03); anchor.add(art);
+  const frame = new THREE.Mesh(box, frameMat), mat = new THREE.Mesh(box, matMat.clone());
+  const photo = new THREE.Mesh(quad, new THREE.MeshBasicMaterial({ color: 0x000000, toneMapped: false }));
+  art.add(frame, mat, photo);
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 3.6), new THREE.MeshBasicMaterial({ map: poolTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0.5 }));
+  pool.position.set(0, PY + 0.35, 0.005); anchor.add(pool);
+  const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 1.15, HT - PY + 0.4, 32, 1, true), beamMat.clone());
+  beam.position.set(0, (HT + PY - 0.4) / 2, 1.0); beam.rotation.x = -0.32; anchor.add(beam);
+  const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.09, 0.16, 20), frameMat); lamp.position.set(0, HT - 0.08, 1.15); anchor.add(lamp);
+  const lens = new THREE.Mesh(new THREE.CircleGeometry(0.06, 20), lineMat(new THREE.Color("#ffe6c6").multiplyScalar(3)));
+  lens.rotation.x = Math.PI / 2; lens.position.set(0, HT - 0.165, 1.15); anchor.add(lens);
+  const card = new THREE.Mesh(new THREE.PlaneGeometry(0.36, 0.216), new THREE.MeshStandardMaterial({ map: placard(i, ph), roughness: 0.85 }));
+  anchor.add(card);
+  const work = { i, anchor, art, photo, frame, mat, pool, beam, card, lit: 0, shown: false, view: 0, w: 1.2, h: 1.6 };
+  const layout = (w, h) => {
+    work.w = w; work.h = h;
+    photo.scale.set(w, h, 1); photo.position.z = 0.032;
+    mat.scale.set(w + 0.34, h + 0.34, 0.05); mat.position.z = 0.0;
+    frame.scale.set(w + 0.42, h + 0.42, 0.07); frame.position.z = -0.012;
+    card.position.set(w / 2 + 0.21 + 0.32, PY - h / 2 + 0.05, 0.004);
+  };
+  layout(1.2, 1.6);
+  loader.load(ph.src, tex => {
+    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    photo.material.map = tex; photo.material.needsUpdate = true;
+    const a = tex.image.width / tex.image.height, h = a > 1 ? 1.25 : 1.7;
+    layout(h * a, h);
+    if (++loaded === N) document.body.classList.add("ready");
+  });
+  works.push(work);
+});
+setTimeout(() => document.body.classList.add("ready"), 4000);
+
+/* ---------- chapter portals ---------- */
+function portalText(ch) {
+  const w = 1400, h = 160, cv = document.createElement("canvas"); cv.width = w; cv.height = h; const g = cv.getContext("2d");
+  g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = "#d9bd85";
+  g.font = '300 60px "Songti TC", "Noto Serif TC", serif';
+  g.fillText(`${ch.roman}    ${ch.name}  ·  ${ch.place}`, w / 2, h / 2);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
+}
+const bronze = new THREE.MeshStandardMaterial({ color: "#2b231c", roughness: 0.34, metalness: 0.75 });
+const lacquer = new THREE.MeshStandardMaterial({ color: "#4f0f0b", roughness: 0.28, metalness: 0.15 });
+const black = new THREE.MeshStandardMaterial({ color: "#0e0b0a", roughness: 0.4, metalness: 0.3 });
+const portalZ = k => (k === 0 ? 2.5 : zOf(CH[k].from) + GAP * 0.5);
+CH.forEach((ch, k) => {
+  const z = portalZ(k), g = new THREE.Group(), m = ch.arch === "torii" ? lacquer : bronze;
+  g.position.set(bendX(z), 0, z); g.rotation.y = Math.atan(bendD(z));
+  [-1, 1].forEach(s => { const p = new THREE.Mesh(box, m); p.scale.set(0.34, HT, 0.42); p.position.set(s * (W - 0.17), HT / 2, 0); g.add(p);
+    const gl = new THREE.Mesh(box, goldLine); gl.scale.set(0.012, HT - 0.7, 0.012); gl.position.set(s * (W - 0.36), HT / 2 - 0.35, 0.215); g.add(gl); });
+  const lintel = new THREE.Mesh(box, m); lintel.scale.set(W * 2, 0.62, 0.42); lintel.position.set(0, HT - 0.31, 0); g.add(lintel);
+  if (ch.arch === "torii") {
+    const kasagi = new THREE.Mesh(box, black); kasagi.scale.set(W * 2 + 0.9, 0.12, 0.5); kasagi.position.set(0, HT - 0.02, 0); g.add(kasagi);
+    const nuki = new THREE.Mesh(box, m); nuki.scale.set(W * 2 + 0.3, 0.16, 0.3); nuki.position.set(0, HT - 1.05, 0); g.add(nuki);
+  }
+  const under = new THREE.Mesh(box, goldLine); under.scale.set(W * 2 - 0.7, 0.012, 0.012); under.position.set(0, HT - 0.64, 0.215); g.add(under);
+  const label = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 0.48), new THREE.MeshBasicMaterial({ map: portalText(ch), transparent: true, toneMapped: false }));
+  label.position.set(0, HT - 0.32, 0.215); g.add(label);
+  scene.add(g);
+});
+
+/* ---------- dust in the light ---------- */
+const DN = 1400, dPos = new Float32Array(DN * 3), dSeed = new Float32Array(DN);
+for (let i = 0; i < DN; i++) { const z = Z0 - Math.random() * LEN; dPos[i * 3] = bendX(z) + (Math.random() * 2 - 1) * (W - 0.2); dPos[i * 3 + 1] = Math.random() * HT; dPos[i * 3 + 2] = z; dSeed[i] = Math.random() * 100; }
+const dGeo = new THREE.BufferGeometry(); dGeo.setAttribute("position", new THREE.BufferAttribute(dPos, 3)); dGeo.setAttribute("seed", new THREE.BufferAttribute(dSeed, 1));
+const dustMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uT: { value: 0 }, uPx: { value: 1 }, uC: { value: new THREE.Color("#ffdcb0") } },
+  vertexShader: `attribute float seed; uniform float uT; uniform float uPx; varying float vA;
+    void main(){ vec3 p = position; p.y = mod(p.y + uT * (0.02 + fract(seed) * 0.03), ${HT.toFixed(1)});
+      p.x += sin(uT * 0.21 + seed) * 0.12; p.z += cos(uT * 0.17 + seed) * 0.12;
+      vec4 mv = modelViewMatrix * vec4(p, 1.0); float d = -mv.z;
+      vA = smoothstep(18.0, 2.0, d) * (0.35 + 0.65 * fract(seed * 13.0)) * (0.6 + 0.4 * sin(uT * 0.8 + seed));
+      gl_PointSize = uPx * (1.0 + fract(seed * 7.0) * 1.6) / d * 6.0; gl_Position = projectionMatrix * mv; }`,
+  fragmentShader: `uniform vec3 uC; varying float vA;
+    void main(){ float r = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, r); gl_FragColor = vec4(uC * a * vA * 0.55, 1.0); }`
+});
+scene.add(new THREE.Points(dGeo, dustMat));
+
+/* ---------- post: depth of field, bloom, grain & vignette ---------- */
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bokeh = new BokehPass(scene, camera, { focus: 4.0, aperture: 0.0016, maxblur: 0.0065 });
+// guard: a single non-finite pixel would be smeared into a black block by the bloom blur
+composer.addPass(new ShaderPass({
+  uniforms: { tDiffuse: { value: null } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv;
+    void main(){ vec4 c = texture2D(tDiffuse, vUv); float m = c.r + c.g + c.b;
+      gl_FragColor = (m < 60000.0 && m > -1.0) ? vec4(min(c.rgb, vec3(24.0)), c.a) : vec4(0.0, 0.0, 0.0, 1.0); }`
+}));
+composer.addPass(bokeh);
+const bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), 0.45, 0.7, 0.92);
+composer.addPass(bloom);
+const film = new ShaderPass({
+  uniforms: { tDiffuse: { value: null }, uT: { value: 0 }, uAspect: { value: 1 } },
+  vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uT; uniform float uAspect; varying vec2 vUv;
+    float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+    void main(){ vec4 c = texture2D(tDiffuse, vUv);
+      vec2 q = (vUv - 0.5) * vec2(uAspect, 1.0); float v = smoothstep(1.05, 0.28, length(q));
+      c.rgb *= mix(0.42, 1.0, v);
+      c.rgb += (h(vUv * 1000.0 + uT) - 0.5) * 0.028;
+      gl_FragColor = c; }`
+});
+composer.addPass(film);
+composer.addPass(new OutputPass());
+
+/* ---------- walking, with a pause at every photograph ---------- */
+const VIEW = 1.25;                                             // the camera stops this far before a photo, then turns to it
+const stops = works.map(w => zOf(w.i) + VIEW);
+const MINZ = 6, MAXZ = END + 7;
+let targetZ = MINZ, camZ = MINZ, holdUntil = 0, pressure = 0, walked = false;
+function clampZ(z) { return Math.max(MAXZ, Math.min(MINZ, z)); }
+function startWalk() { if (!walked) { walked = true; document.body.classList.add("walking"); } }
+function walk(dz) {
+  const now = performance.now();
+  if (Math.abs(dz) > 0.01) startWalk();
+  if (now < holdUntil) { pressure += Math.abs(dz); if (pressure < 2.4) return; holdUntil = 0; }
+  const from = targetZ, to = clampZ(from - dz);
+  let hit = null;
+  if (dz > 0) stops.forEach(s => { if (s < from - 0.05 && s >= to && (hit === null || s > hit)) hit = s; });
+  else stops.forEach(s => { if (s > from + 0.05 && s <= to && (hit === null || s < hit)) hit = s; });
+  if (hit !== null) { targetZ = hit; holdUntil = now + C.dwellMs; pressure = 0; } else targetZ = to;
+}
+addEventListener("wheel", e => { e.preventDefault(); walk(e.deltaY * 0.0105); }, { passive: false });
+let touchY = null;
+addEventListener("touchstart", e => { touchY = e.touches[0].clientY; }, { passive: true });
+addEventListener("touchmove", e => { if (touchY == null) return; const y = e.touches[0].clientY; walk((touchY - y) * 0.028); touchY = y; }, { passive: true });
+function goStop(dir) {
+  startWalk();
+  const list = dir > 0 ? stops.filter(s => s < targetZ - 0.05) : stops.filter(s => s > targetZ + 0.05);
+  targetZ = list.length ? (dir > 0 ? Math.max(...list) : Math.min(...list)) : (dir > 0 ? MAXZ : MINZ);
+  holdUntil = performance.now() + C.dwellMs;
+}
+addEventListener("keydown", e => {
+  if (["ArrowDown", "PageDown", " ", "ArrowRight"].includes(e.key)) { e.preventDefault(); goStop(1); }
+  if (["ArrowUp", "PageUp", "ArrowLeft"].includes(e.key)) { e.preventDefault(); goStop(-1); }
+});
+
+/* click a photograph to walk to it and stay a while */
+const ray = new THREE.Raycaster(), mouse = new THREE.Vector2(), ptr = new THREE.Vector2(), ptrS = new THREE.Vector2();
+const photos = works.map(w => w.photo);
+let downAt = null;
+addEventListener("pointermove", e => {
+  ptr.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1);
+  if (e.pointerType === "mouse") { mouse.copy(ptr); ray.setFromCamera(mouse, camera); canvas.classList.toggle("hover", !!ray.intersectObjects(photos)[0]); }
+});
+canvas.addEventListener("pointerdown", e => { downAt = [e.clientX, e.clientY]; });
+canvas.addEventListener("pointerup", e => {
+  if (!downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 8) return;
+  mouse.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1); ray.setFromCamera(mouse, camera);
+  const hit = ray.intersectObjects(photos)[0];
+  if (hit) { const w = works.find(w => w.photo === hit.object); startWalk(); targetZ = stops[w.i]; holdUntil = performance.now() + C.dwellMs * 3; pressure = 0; }
+});
+
+/* ---------- hit effects (AICDE FX engine) ---------- */
+const FX = window.AUIFX;
+const fxOK = () => FX && !reduce && C.fxStyle !== "off";
+const vt = new THREE.Vector3();
+function screenRect(obj) {
+  let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; obj.updateMatrixWorld();
+  [[-.5, -.5], [.5, -.5], [.5, .5], [-.5, .5]].forEach(([u, v]) => {
+    vt.set(u, v, 0).applyMatrix4(obj.matrixWorld).project(camera);
+    const x = (vt.x + 1) / 2 * innerWidth, y = (1 - vt.y) / 2 * innerHeight;
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+  });
+  return { x0, y0, x1, y1, cx: (x0 + x1) / 2, cy: (y0 + y1) / 2, w: x1 - x0, h: y1 - y0 };
+}
+const GOLD = { hot: "#c9a86a", line: "#c9a86a", cloud: "#efe7da", spark: "#e6cf9c" };
+function fxArrive(w) {
+  if (!fxOK()) return;
+  const r = screenRect(w.frame), R0 = Math.hypot(r.w, r.h) / 2;
+  if (C.fxStyle === "comic") {
+    const c = { hot: "#ff9ec4", line: "#3a0f22", cloud: "#fff4f8", spark: "#f3c98b" };
+    FX.burst(r.cx, r.cy, { r0: R0 + 6, r: R0 + 44, spikes: 16, colors: c });
+    FX.sparks(r.cx, r.cy, { n: 12, speed: .42, colors: c });
+    FX.word(r.x1, r.y0 - 12, ["怦！", "啾！", "甜！", "愛！"][w.i % 4], { size: 32, colors: c, delay: 60 });
+    return;
+  }
+  FX.ring(r.cx, r.cy, { r0: R0 * 0.92, r: R0 * 1.18, width: 1, colors: GOLD });
+  FX.ring(r.cx, r.cy, { r0: R0 * 0.98, r: R0 * 1.32, width: 0.6, delay: 140, colors: GOLD });
+  FX.sparks(r.x1, r.y0, { n: 7, speed: .16, colors: GOLD });
+  FX.sparks(r.x0, r.y1, { n: 5, speed: .12, colors: GOLD });
+}
+function fxEnd() {
+  if (!fxOK()) return;
+  const x = innerWidth / 2, y = innerHeight / 2;
+  FX.ring(x, y, { r0: 120, r: 360, width: 1, colors: GOLD });
+  FX.ring(x, y, { r0: 160, r: 460, width: 0.6, delay: 220, colors: GOLD });
+  FX.sparks(x, y - 60, { n: 16, speed: .22, colors: GOLD });
+}
+
+/* ---------- chapters ---------- */
+const chapterOf = i => { let c = 0; CH.forEach((ch, k) => { if (i >= ch.from) c = k; }); return c; };
+let curCh = -1;
+const fogTarget = new THREE.Color(CH[0].fog), lightTarget = new THREE.Color(CH[0].light);
+function setChapter(k) {
+  if (k === curCh) return;
+  const first = curCh < 0; curCh = k;
+  fogTarget.set(CH[k].fog); lightTarget.set(CH[k].light);
+  const apply = () => { $("roman").textContent = CH[k].roman; $("place").innerHTML = `${CH[k].name} <span>·</span> ${CH[k].place}`; $("tr").classList.remove("swap"); };
+  if (first) apply(); else { $("tr").classList.add("swap"); setTimeout(apply, 700); }
+}
+
+/* ---------- loop ---------- */
+function resize() {
+  const w = innerWidth, h = innerHeight;
+  renderer.setSize(w, h, false); composer.setSize(w, h);
+  camera.aspect = w / h; camera.fov = w < 720 ? 66 : 50; camera.updateProjectionMatrix();
+  dustMat.uniforms.uPx.value = h / 900 * Math.min(devicePixelRatio, 2);
+  film.uniforms.uAspect.value = w / h;
+  bokeh.enabled = w >= 720;
+}
+addEventListener("resize", resize); resize();
+
+const P = new THREE.Vector3(), Lk = new THREE.Vector3(), fwdLook = new THREE.Vector3(), tgt = new THREE.Vector3(), tmp = new THREE.Vector3();
+const lookS = new THREE.Vector3(bendX(MINZ - 6), EYE, MINZ - 6);
+let endShown = false, t0 = performance.now(), lastFocus = 4, prevNow = performance.now();
+const ease = (rate, dt) => (reduce ? 1 : 1 - Math.exp(-rate * dt));   // frame-rate independent smoothing
+function frame(now) {
+  const t = (now - t0) / 1000, dt = Math.min(0.1, Math.max(0, (now - prevNow) / 1000)); prevNow = now;
+  camZ += (targetZ - camZ) * ease(2.6, dt);
+  // which photograph are we standing at, and how far have we turned towards it
+  let best = -1, bv = 0;
+  works.forEach(w => { const d = Math.abs(camZ - stops[w.i]); const v = Math.max(0, 1 - d / 1.9); const s = v * v * (3 - 2 * v); w.view = s; if (s > bv) { bv = s; best = w.i; } });
+  P.set(bendX(camZ), EYE + (reduce ? 0 : Math.sin(t * 0.5) * 0.012), camZ);
+  fwdLook.set(bendX(camZ - 6), EYE - 0.05, camZ - 6);
+  if (best >= 0) {
+    const w = works[best]; w.art.getWorldPosition(tgt);
+    const side = best % 2 === 0 ? -1 : 1;
+    const viewD = innerWidth / innerHeight < 0.8 ? 4.1 : 2.55;     // portrait screens stand further back
+    tmp.set(side * (W - viewD) * bv, 0, 0); P.add(tmp);
+    Lk.lerpVectors(fwdLook, tgt, bv * 0.96);
+  } else Lk.copy(fwdLook);
+  ptrS.lerp(ptr, ease(2.2, dt));
+  Lk.x += ptrS.x * 0.35; Lk.y += ptrS.y * 0.2;
+  lookS.lerp(Lk, ease(4.5, dt));
+  camera.position.copy(P); camera.lookAt(lookS);
+
+  // light each work as you approach; the one you stand at is brightest
+  works.forEach(w => {
+    const ahead = camZ - zOf(w.i);
+    const near = Math.max(0, 1 - Math.abs(ahead - 3) / 8);
+    const want = 0.32 + 0.48 * near + 0.2 * w.view;
+    w.lit += (want - w.lit) * ease(3.2, dt);
+    const b = 0.18 + 0.72 * w.lit; w.photo.material.color.setRGB(b, b * 0.985, b * 0.965);
+    w.mat.material.emissiveIntensity = 0.04 + 0.26 * w.lit;
+    w.pool.material.opacity = 0.15 + 0.6 * w.lit; w.beam.material.uniforms.uI.value = 0.3 + 1.2 * w.lit;
+    if (w.view > 0.97 && !w.shown) { w.shown = true; setTimeout(() => fxArrive(w), 60); }
+    else if (w.view < 0.2) w.shown = false;
+  });
+
+  // depth of field focuses on what you're looking at
+  const focusD = best >= 0 && bv > 0.3 ? camera.position.distanceTo(tgt) : 9;
+  lastFocus += (focusD - lastFocus) * ease(3.2, dt); bokeh.uniforms.focus.value = lastFocus;
+  bokeh.uniforms.aperture.value = 0.0006 + 0.0016 * bv;
+
+  const viewing = best >= 0 && bv > 0.6;
+  document.body.classList.toggle("viewing", viewing);
+  if (viewing) { const ph = C.photos[best]; $("capMeta").textContent = `№ ${pad(best + 1)}   ·   ${ph.date.replaceAll("-", " . ")}`; $("capTitle").textContent = ph.title; }
+
+  // chapter and colour grade
+  let nearI = 0; works.forEach(w => { if (camZ - 2 < zOf(w.i) + GAP * 0.5) nearI = w.i; });
+  setChapter(chapterOf(nearI));
+  const g = ease(1.1, dt);
+  scene.fog.color.lerp(fogTarget, g); scene.background.copy(scene.fog.color);
+  amb.color.lerp(lightTarget, g); hemi.color.lerp(lightTarget, g); endGlow.color.lerp(lightTarget, g);
+  tmp.copy(lightTarget).multiplyScalar(2.6); ceilLine.color.lerp(tmp, g);
+  dustMat.uniforms.uC.value.lerp(lightTarget, g);
+  endGlow.position.set(bendX(camZ - 12), HT * 0.6, camZ - 12);
+
+  // hand the four spotlights to the four works just ahead of (or at) the camera
+  const near4 = works.map(w => [w, Math.abs(camZ - 1.5 - zOf(w.i))]).sort((a, b) => a[1] - b[1]).slice(0, 4).map(a => a[0]);
+  spots.forEach(s => { if (!near4.some(w => w.i === s.userData.w)) s.userData.w = -1; });
+  near4.forEach(w => { if (spots.some(s => s.userData.w === w.i)) return; const s = spots.find(s => s.userData.w < 0); if (!s) return;
+    s.userData.w = w.i; s.intensity = 0; w.anchor.localToWorld(s.position.set(0, HT - 0.2, 1.2)); w.art.getWorldPosition(s.target.position); });
+  spots.forEach(s => { const w = works[s.userData.w]; const want = w ? 14 * w.lit : 0; s.intensity += (want - s.intensity) * ease(4, dt); });
+
+  const atEnd = camZ < LAST - 4;
+  if (atEnd !== endShown) { endShown = atEnd; document.body.classList.toggle("end", atEnd); if (atEnd) setTimeout(fxEnd, 900); }
+  const prog = (MINZ - camZ) / (MINZ - MAXZ);
+  $("bar").style.width = $("dot").style.left = (prog * 100).toFixed(2) + "%";
+
+  dustMat.uniforms.uT.value = reduce ? 0 : t; film.uniforms.uT.value = t % 10;
+  composer.render();
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__gallery = { scene, mirror, veil, bokeh, bloom, film, composer, renderer, camera, works, stops, get camZ() { return camZ; }, get targetZ() { return targetZ; }, walk, goStop };
+</script>
+</body>
+</html>
