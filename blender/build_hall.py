@@ -44,8 +44,8 @@ except Exception as e:
 sc.cycles.samples = SAMPLES
 sc.cycles.use_denoising = False
 sc.world = bpy.data.worlds.new("w"); sc.world.use_nodes = True
-sc.world.node_tree.nodes["Background"].inputs[0].default_value = (0.012, 0.010, 0.009, 1)
-sc.world.node_tree.nodes["Background"].inputs[1].default_value = 1.0
+sc.world.node_tree.nodes["Background"].inputs[0].default_value = (0.055, 0.075, 0.13, 1)   # blue-hour sky: lights the street, barely reaches the hall
+sc.world.node_tree.nodes["Background"].inputs[1].default_value = 0.55
 
 def mat(name, col, rough=0.8, emit=None, strength=0):
     m = bpy.data.materials.new(name); m.use_nodes = True
@@ -72,6 +72,20 @@ M = {
     "fixture": mat("fixture", srgb("#16130f"), 0.5),
     "slot": mat("slot", (0, 0, 0), 1, srgb("#ffc48a"), 2.4),
     "door": mat("door", (0, 0, 0), 1, srgb("#ffe7cc"), 14.0),
+    "stone": mat("stone", srgb("#8c8378"), 0.85),
+    "paving": mat("paving", srgb("#57504a"), 0.7),
+    "curb": mat("curb", srgb("#7a746c"), 0.8),
+    "road": mat("road", srgb("#232327"), 0.3),
+    "facade": mat("facade", srgb("#a8957e"), 0.85),
+    "facade2": mat("facade2", srgb("#8a5c48"), 0.85),
+    "facade3": mat("facade3", srgb("#6f7478"), 0.85),
+    "glass": mat("glass", srgb("#10141a"), 0.2),
+    "win": mat("win", (0, 0, 0), 1, srgb("#f5b56e"), 1.5),
+    "shop": mat("shop", (0, 0, 0), 1, srgb("#f2b06a"), 1.3),
+    "awning": mat("awning", srgb("#3c1f1c"), 0.8),
+    "awning2": mat("awning2", srgb("#1f3329"), 0.8),
+    "metal": mat("metal", srgb("#1a1816"), 0.5),
+    "bulb": mat("bulb", (0, 0, 0), 1, srgb("#ffd49a"), 40.0),
 }
 MAT_ORDER = list(M.keys())
 
@@ -169,16 +183,17 @@ def build_chunk(ci, za, zb):
         b.quad(T(-W, 0, 0), T(-dw / 2, 0, 0), T(-dw / 2, HT, 0), T(-W, HT, 0), "wall")
         b.quad(T(dw / 2, 0, 0), T(W, 0, 0), T(W, HT, 0), T(dw / 2, HT, 0), "wall")
         b.quad(T(-dw / 2, dh, 0), T(dw / 2, dh, 0), T(dw / 2, HT, 0), T(-dw / 2, HT, 0), "wall")
-        # deep reveal around the opening
+        # the doorway is open now: a deep reveal through the wall, out to the street
+        D = 0.6
         for (x0, x1, y0, y1, n) in [(-dw / 2, -dw / 2, 0, dh, 1), (dw / 2, dw / 2, dh, 0, 1)]:
-            b.quad(T(x0, y0, 0), T(x0, y0, -0.5), T(x1, y1, -0.5), T(x1, y1, 0), "wall")
-        b.quad(T(-dw / 2, dh, 0), T(-dw / 2, dh, -0.5), T(dw / 2, dh, -0.5), T(dw / 2, dh, 0), "wall")
-        b.quad(T(-dw / 2, 0, -0.5), T(dw / 2, 0, -0.5), T(dw / 2, dh, -0.5), T(-dw / 2, dh, -0.5), "door")
-        b.quad(T(-dw / 2, 0, 0), T(dw / 2, 0, 0), T(dw / 2, 0, -0.5), T(-dw / 2, 0, -0.5), "floor")
+            b.quad(T(x0, y0, 0), T(x0, y0, -D), T(x1, y1, -D), T(x1, y1, 0), "wall")
+        b.quad(T(-dw / 2, dh, 0), T(-dw / 2, dh, -D), T(dw / 2, dh, -D), T(dw / 2, dh, 0), "wall")
+        b.quad(T(-dw / 2, 0, 0), T(dw / 2, 0, 0), T(dw / 2, 0, -D), T(-dw / 2, 0, -D), "floor")
+        # warm evening light spilling in through the open door
         al = bpy.data.lights.new("doorLight", "AREA"); al.size = 1.4; al.shape = "RECTANGLE"; al.size_y = 3.0
-        al.energy = 1600; al.color = srgb("#ffe2c4")
+        al.energy = 900; al.color = srgb("#ffd9b8")
         o = bpy.data.objects.new("doorLight", al); sc.collection.objects.link(o)
-        p = Vector(T(0, dh / 2, -0.45)); d = Vector(T(0, dh / 2, 1.0)) - p
+        p = Vector(T(0, dh / 2, -0.75)); d = Vector(T(0, dh / 2, 1.0)) - p
         o.location = B(*p); o.rotation_euler = B(*d).to_track_quat("-Z", "Y").to_euler()
     ob = b.make(f"chunk_{ci:02d}")
     return ob
@@ -202,6 +217,88 @@ for ci, (za, zb) in enumerate(chunks):
     bpy.ops.object.select_all(action="DESELECT")
     o.select_set(True); objs[ci].select_set(True); bpy.context.view_layer.objects.active = objs[ci]
     bpy.ops.object.join()
+
+# ---- outside: the museum's front and an evening street ----
+import random
+random.seed(11)
+TE = anchorT(bendX(END), END, math.atan(bendD(END)))       # local frame at the end wall; local -z walks out of the door
+LIGHTS = {"lamps": [], "bulbs": [], "sconces": []}
+def pt_light(name, pos, energy, color="#ffcf98", radius=0.08):
+    l = bpy.data.lights.new(name, "POINT"); l.energy = energy; l.color = srgb(color); l.shadow_soft_size = radius
+    o = bpy.data.objects.new(name, l); sc.collection.objects.link(o); o.location = B(*pos)
+def facade_quad(b, x0, x1, y0, y1, z, m):          # quad facing local +z (towards the museum)
+    b.quad(TE(x0, y0, z), TE(x1, y0, z), TE(x1, y1, z), TE(x0, y1, z), m)
+def back_quad(b, x0, x1, y0, y1, z, m):            # quad facing local -z (out to the street)
+    b.quad(TE(x1, y0, z), TE(x0, y0, z), TE(x0, y1, z), TE(x1, y1, z), m)
+
+def build_front():
+    b = Builder(); dw, dh, D = 1.5, 3.1, 0.6
+    # museum facade around the door
+    back_quad(b, -32, -dw / 2, 0, 11, -D, "stone"); back_quad(b, dw / 2, 32, 0, 11, -D, "stone"); back_quad(b, -dw / 2, dw / 2, dh, 11, -D, "stone")
+    for y in (4.6, 10.4):                                                      # string courses
+        b.box(TE, 0, y, -D - 0.12, 64, 0.22, 0.24, "stone")
+    b.box(TE, 0, 3.55, -D - 1.0, 4.6, 0.14, 2.0, "metal")                         # canopy over the entrance
+    for sx in (-1, 1):
+        b.box(TE, sx * 2.1, 1.75, -D - 1.85, 0.12, 3.5, 0.12, "metal")             # canopy posts
+        b.box(TE, sx * 1.25, 2.35, -D - 0.06, 0.16, 0.34, 0.12, "bulb")            # sconces
+        LIGHTS["sconces"].append(TE(sx * 1.25, 2.35, -D - 0.2)); pt_light("sconce", TE(sx * 1.25, 2.35, -D - 0.3), 45)
+        for wx in (5.5, 10.5, 15.5, 20.5, 25.5):                                  # tall museum windows
+            back_quad(b, sx * wx - 1.0, sx * wx + 1.0, 1.2, 4.0, -D - 0.01, "win" if wx < 12 else "glass")
+            back_quad(b, sx * wx - 1.0, sx * wx + 1.0, 5.6, 9.2, -D - 0.01, "glass")
+    b.box(TE, 0, -0.05, -3.6, 80, 0.1, 6.0, "paving")                             # plaza / near pavement, top at y=0
+    b.box(TE, 0, -0.06, -6.7, 80, 0.12, 0.2, "curb")
+    # lamps on the near pavement
+    for x in range(-36, 37, 9):
+        if abs(x) < 4: continue
+        street_lamp(b, x, -6.2)
+    return b.make("chunk_%02d" % len(objs))
+
+def street_lamp(b, x, z):
+    b.box(TE, x, 2.1, z, 0.1, 4.2, 0.1, "metal")
+    b.box(TE, x, 4.3, z, 0.34, 0.42, 0.34, "bulb")
+    b.box(TE, x, 4.58, z, 0.46, 0.08, 0.46, "metal")
+    LIGHTS["lamps"].append(TE(x, 4.3, z)); pt_light("lamp", TE(x, 4.15, z), 320, "#ffc888", 0.12)
+
+def build_street():
+    b = Builder()
+    b.box(TE, 0, -0.16, -10.8, 80, 0.08, 8.0, "road")                           # road, top at y=-0.12
+    b.box(TE, 0, -0.06, -14.9, 80, 0.12, 0.2, "curb")
+    b.box(TE, 0, -0.05, -16.0, 80, 0.1, 2.2, "paving")                           # far pavement
+    for x in range(-31, 32, 9): street_lamp(b, x + 4.5, -15.3)
+    # a row of buildings across the street, front face at z=-17.1
+    x, ZF = -40.0, -17.1
+    while x < 40:
+        w = random.choice([6.0, 6.5, 7.0, 7.5, 8.0]); h = random.choice([9.0, 10.5, 12.0, 13.5, 15.0])
+        fm = random.choice(["facade", "facade2", "facade3"]); aw = random.choice(["awning", "awning2"])
+        facade_quad(b, x, x + w, 0, h, ZF, fm)
+        b.box(TE, x + w / 2, h - 0.2, ZF + 0.18, w, 0.4, 0.36, fm)               # cornice
+        b.box(TE, x + w / 2, 3.55, ZF + 0.08, w, 0.2, 0.16, fm)                  # shopfront fascia
+        facade_quad(b, x + 0.5, x + w - 0.5, 0.15, 3.3, ZF + 0.02, "shop")      # lit shop window
+        b.box(TE, x + w / 2, 3.35, ZF + 0.6, w - 0.6, 0.1, 1.2, aw)              # awning
+        cols = max(2, int((w - 1.0) / 1.7)); step = (w - 1.2) / cols
+        for row, y in enumerate(range(5, int(h) - 1, 3)):
+            for c in range(cols):
+                cx = x + 0.6 + step * (c + 0.5)
+                lit = random.random() < 0.42
+                facade_quad(b, cx - 0.42, cx + 0.42, y, y + 1.5, ZF + 0.03, "win" if lit else "glass")
+        x += w
+    # strings of lights across the street, museum front to the buildings, gently sagging
+    for k, xs in enumerate(range(-27, 28, 6)):
+        xa, xb = xs, xs + 3.0 * (1 if k % 2 else -1)
+        a = (xa, 5.4, -0.7); c = (xb, 5.8, ZF + 0.3)
+        n = 30
+        for i in range(n + 1):
+            t = i / n
+            p = (a[0] + (c[0] - a[0]) * t, a[1] + (c[1] - a[1]) * t - 1.3 * 4 * t * (1 - t), a[2] + (c[2] - a[2]) * t)
+            b.box(TE, p[0], p[1], p[2], 0.07, 0.07, 0.07, "bulb")
+            LIGHTS["bulbs"].append(TE(*p))
+            if i % 6 == 3: pt_light("bulb", TE(*p), 8, "#ffd49a", 0.05)
+    return b.make("chunk_%02d" % (len(objs)))
+
+objs.append(build_front())
+objs.append(build_street())
+json.dump({k: [[round(c, 3) for c in p] for p in v] for k, v in LIGHTS.items()}, open(os.path.join(OUT, "lights.json"), "w"))
+print("street lights", {k: len(v) for k, v in LIGHTS.items()})
 
 # ---- UVs + bake ----
 def bake(ob, ci):

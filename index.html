@@ -102,7 +102,7 @@ window.SHOWROOM_CONFIG = {
   @keyframes in { from { opacity:0; letter-spacing:.3em; } to { opacity:1; } }
   @keyframes drip { 0% { transform:scaleY(0); opacity:1; } 60% { transform:scaleY(1); opacity:1; } 100% { transform:scaleY(1); opacity:0; } }
 
-  .outro { position:fixed; inset:0; z-index:2; display:grid; place-content:center; text-align:center; pointer-events:none; opacity:0; transition:opacity 2s ease; }
+  .outro { position:fixed; inset:0; z-index:2; display:grid; place-content:start center; padding-top:16vh; text-align:center; pointer-events:none; opacity:0; transition:opacity 2.4s ease 1.2s; }
   body.end .outro { opacity:1; }
   body.end .cap { opacity:0; }
   .outro h2 { font-size:clamp(34px, 5vw, 70px); font-weight:300; letter-spacing:.14em; }
@@ -199,6 +199,11 @@ const LAST = zOf(N - 1), END = LAST - 13, LEN = -END + 12;
 const bendX = z => 1.3 * Math.sin(z * 0.05) + 0.45 * Math.sin(z * 0.13 + 1.3);
 const bendD = z => 1.3 * 0.05 * Math.cos(z * 0.05) + 0.45 * 0.13 * Math.cos(z * 0.13 + 1.3);
 const Z0 = 8;
+// beyond the end wall the walk carries straight on, out of the museum door and onto the street
+const TH_END = Math.atan(bendD(END)), C_END = Math.cos(TH_END), S_END = Math.sin(TH_END);
+const pathX = z => (z >= END ? bendX(z) : bendX(END) + bendD(END) * (z - END));
+const endLocal = (x, y, zl, out = new THREE.Vector3()) => out.set(bendX(END) + x * C_END + zl * S_END, y, END - x * S_END + zl * C_END);
+const OUTD = 4.2, EXITZ = END - OUTD * C_END;     // where the walk ends: just outside, on the pavement
 const procedural = [];   // the fallback hall, hidden once the baked Blender hall has loaded
 
 function strip(xs, ys, segs = Math.ceil(LEN * 2)) {
@@ -248,10 +253,10 @@ const lineMat = (c, fog = true) => new THREE.MeshBasicMaterial({ color: c, toneM
 const stripColor = new THREE.Color(CH[0].light).multiplyScalar(2.6);
 const ceilLine = lineMat(stripColor, false); ceilLine.side = THREE.DoubleSide;   // the light strip stays visible the whole way: it leads the eye
 function tube(x, y, r, mat) {
-  const pts = []; for (let z = Z0; z > Z0 - LEN; z -= 1) pts.push(new THREE.Vector3(bendX(z) + x, y, z));
+  const pts = []; for (let z = Z0; z >= END; z -= 1) pts.push(new THREE.Vector3(bendX(z) + x, y, z));
   return new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), Math.ceil(LEN), r, 6, false), mat);
 }
-scene.add(new THREE.Mesh(strip([-0.04, 0.04], [HT - 0.006, HT - 0.006]), ceilLine));
+{ const cl = new THREE.Mesh(strip([-0.04, 0.04], [HT - 0.006, HT - 0.006]), ceilLine); scene.add(cl); procedural.push(cl); }
 const goldLine = lineMat(new THREE.Color("#c9a86a").multiplyScalar(1.35));
 scene.add(tube(-W + 0.01, 0.09, 0.006, goldLine), tube(W - 0.01, 0.09, 0.006, goldLine));
 // end wall
@@ -397,6 +402,7 @@ new GLTFLoader().load("assets/hall/hall.glb", gltf => {
     if (name === "photo") { o.visible = false; return; }
     const m = new THREE.MeshBasicMaterial({ map: lm(ci), side: name === "slot" ? THREE.DoubleSide : THREE.FrontSide });
     if (name === "floor") { m.transparent = true; m.opacity = 0.86; }   // the polished floor lets a little reflection through
+    if (name === "road") { m.transparent = true; m.opacity = 0.7; }     // rain-wet road
     o.material = m;
   });
   scene.add(gltf.scene);
@@ -405,6 +411,29 @@ new GLTFLoader().load("assets/hall/hall.glb", gltf => {
   mirror.position.y = -0.004;
   window.__gallery.baked = true;
 }, undefined, e => console.warn("baked hall unavailable, using the fallback hall", e));
+
+/* ---------- outside: blue-hour sky, wet road, lamps and strings of light ---------- */
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { uTop: { value: new THREE.Color("#060b1a") }, uMid: { value: new THREE.Color("#18213d") }, uHor: { value: new THREE.Color("#4b3446") }, uLow: { value: new THREE.Color("#141520") } },
+  vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `uniform vec3 uTop, uMid, uHor, uLow; varying vec3 vD;
+    void main(){ float y = vD.y; vec3 c = y > 0.0 ? mix(mix(uHor, uMid, smoothstep(0.0, 0.18, y)), uTop, smoothstep(0.18, 0.7, y)) : mix(uHor, uLow, smoothstep(0.0, 0.08, -y));
+      gl_FragColor = vec4(c, 1.0); }`
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(100, 32, 16), skyMat); sky.renderOrder = -1; scene.add(sky);
+const roadMirror = new Reflector(new THREE.PlaneGeometry(80, 8), {
+  textureWidth: Math.round(innerWidth * 0.5), textureHeight: Math.round(innerHeight * 0.5), color: 0x8f949c, clipBias: 0.003
+});
+roadMirror.rotation.set(-Math.PI / 2, TH_END, 0, "YXZ"); endLocal(0, -0.122, -10.8, roadMirror.position); roadMirror.visible = false; scene.add(roadMirror);
+fetch("assets/hall/lights.json").then(r => r.json()).then(L => {
+  const add = (pts, r, k) => {
+    if (!pts || !pts.length) return;
+    const im = new THREE.InstancedMesh(new THREE.SphereGeometry(r, 10, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(1, 0.78, 0.52).multiplyScalar(k) }), pts.length);
+    const M = new THREE.Matrix4(); pts.forEach((p, i) => im.setMatrixAt(i, M.makeTranslation(p[0], p[1], p[2]))); scene.add(im);
+  };
+  add(L.bulbs, 0.045, 3.2); add(L.lamps, 0.15, 3.6); add(L.sconces, 0.09, 3.2);
+}).catch(() => {});
 
 /* ---------- people strolling through the hall ----------
    A couple walks ahead of you towards the light; two visitors wander. They fade like memories when you come close
@@ -426,7 +455,7 @@ new GLTFLoader().load("assets/people/walker.glb", gltf => {
     { u: [-1.5], h: [1.66], v: 0.7 },
   ];
   groups.forEach((g, gi) => {
-    const a = { u: g.u, v: reduce ? 0 : g.v, z: 0, fade: 0, members: [] };
+    const a = { u: g.u, v: reduce ? 0 : g.v, z: 0, fade: 0, members: [], couple: gi === 0, stage: 0, s: 0, done: false };
     g.h.forEach((h, k) => {
       const f = cloneSkinned(base), sc = h / h0; f.scale.setScalar(sc); f.position.y = -box.min.y * sc; f.rotation.y = FIG_YAW;
       const mats = [];
@@ -443,11 +472,44 @@ new GLTFLoader().load("assets/people/walker.glb", gltf => {
     people.push(a);
   });
 }, undefined, e => console.warn("visitors unavailable", e));
+const STREET_YAW = Math.atan2(-C_END, S_END), DOOR_OUT = 3.4, tv = new THREE.Vector3();
+function updateCouple(a, dt) {
+  const outside = camZ < END + 0.5;
+  if (!outside && (a.done || a.stage === 1) && camZ > END + 8) { a.done = false; a.stage = 0; respawn(a, 7); }   // walked back inside: start again
+  let speed = a.v;
+  if (a.stage === 0) {
+    if (a.z < END + 1.2 && camZ > END + 11) speed = 0;                       // wait at the door until you catch up
+    a.z -= speed * dt;
+    if (camZ - a.z < 5.5) { a.z = camZ - 5.5; speed = Math.max(speed, MAXSPEED * 0.5); }   // always a few steps ahead of you
+    if ((END - a.z) / C_END >= DOOR_OUT) { a.stage = 1; a.s = 0; }
+    const want = camZ - a.z > 40 ? 0 : 1;
+    a.fade += (want - a.fade) * ease(want ? 0.8 : 2.4, dt);
+    if (!want && a.fade < 0.02) respawn(a, 12);
+  } else {
+    if (camZ > END + 3) speed = 0;                                           // out on the pavement: wait for you to come through the door
+    a.s += speed * dt;
+    const want = a.s > 24 ? 0 : 1;                                           // and then they walk on, into the evening
+    a.fade += (want - a.fade) * ease(want ? 0.8 : 0.5, dt);
+    if (!want && a.fade < 0.02) a.done = true;
+  }
+  const turn = a.stage === 1 ? Math.min(1, a.s / 1.4) : 0;
+  const yawHall = Math.atan2(-bendD(Math.max(a.z, END)), -1);
+  a.members.forEach((m, k) => {
+    if (a.stage === 0) m.holder.position.set(pathX(a.z) + a.u[k], 0, a.z + k * 0.1);
+    else endLocal(a.u[k] * (1 - turn) - a.s, 0, -DOOR_OUT - (k ? 0.5 : 0) * turn, m.holder.position);
+    m.holder.rotation.y = yawHall + (STREET_YAW - yawHall) * turn;
+    m.holder.visible = !a.done && a.fade > 0.01;
+    m.mats.forEach(mt => (mt.opacity = a.fade));
+    if (speed) m.mixer.update(dt * speed / 0.8);
+    if (m.head) m.head.scale.setScalar(0.74);
+  });
+}
 function updatePeople(dt) {
   people.forEach(a => {
+    if (a.couple) { updateCouple(a, dt); return; }
     a.z -= a.v * dt;
     const gap = camZ - a.z;
-    const want = gap < 4.4 || a.z < END + 2.4 || gap > 40 ? 0 : 1;   // too close, at the door of light, or lost in the distance
+    const want = gap < 4.4 || a.z < END + 2.4 || gap > 40 ? 0 : 1;   // too close, at the door, or lost in the distance
     a.fade += (want - a.fade) * ease(want ? 0.8 : 2.4, dt);
     if (!want && a.fade < 0.02) respawn(a, 15 + Math.random() * 9);
     const yaw = Math.atan2(-bendD(a.z), -1);
@@ -512,7 +574,7 @@ composer.addPass(new OutputPass());
 /* ---------- walking, with a pause at every photograph ---------- */
 const VIEW = 1.25;                                             // the camera stops this far before a photo, then turns to it
 const stops = works.map(w => zOf(w.i) + VIEW);
-const MINZ = 6, MAXZ = END + 7;
+const MINZ = 6, MAXZ = EXITZ;
 let targetZ = MINZ, camZ = MINZ, walked = false;
 // a stop "locks" the walk: it holds from the moment the camera has actually arrived, for dwellFor ms,
 // and the rest of the same scroll gesture (trackpad momentum, a fast flick) is swallowed, so no photo can be skipped
@@ -634,11 +696,12 @@ function fxEnd() {
 const chapterOf = i => { let c = 0; CH.forEach((ch, k) => { if (i >= ch.from) c = k; }); return c; };
 let curCh = -1;
 const fogTarget = new THREE.Color(CH[0].fog), lightTarget = new THREE.Color(CH[0].light);
+const OUT_CH = { roman: "", name: "街上", place: "下一站", light: "#ffd2a0", fog: "#1a2034" };
 function setChapter(k) {
   if (k === curCh) return;
-  const first = curCh < 0; curCh = k;
-  fogTarget.set(CH[k].fog); lightTarget.set(CH[k].light);
-  const apply = () => { $("roman").textContent = CH[k].roman; $("place").innerHTML = `${CH[k].name} <span>·</span> ${CH[k].place}`; $("tr").classList.remove("swap"); };
+  const first = curCh < 0; curCh = k; const c = k >= CH.length ? OUT_CH : CH[k];
+  fogTarget.set(c.fog); lightTarget.set(c.light);
+  const apply = () => { $("roman").textContent = c.roman; $("place").innerHTML = `${c.name} <span>·</span> ${c.place}`; $("tr").classList.remove("swap"); };
   if (first) apply(); else { $("tr").classList.add("swap"); setTimeout(apply, 700); }
 }
 
@@ -665,8 +728,10 @@ function frame(now) {
   // which photograph are we standing at, and how far have we turned towards it
   let best = -1, bv = 0;
   works.forEach(w => { const d = Math.abs(camZ - stops[w.i]); const v = Math.max(0, 1 - d / 1.9); const s = v * v * (3 - 2 * v); w.view = s; if (s > bv) { bv = s; best = w.i; } });
-  P.set(bendX(camZ), EYE + (reduce ? 0 : Math.sin(t * 0.5) * 0.012), camZ);
-  fwdLook.set(bendX(camZ - 6), EYE - 0.05, camZ - 6);
+  P.set(pathX(camZ), EYE + (reduce ? 0 : Math.sin(t * 0.5) * 0.012), camZ);
+  fwdLook.set(pathX(camZ - 6), EYE - 0.05, camZ - 6);
+  const out = Math.min(1, Math.max(0, (END + 1.5 - camZ) / (END + 1.5 - EXITZ))), outS = out * out * (3 - 2 * out);
+  if (outS > 0) fwdLook.lerp(endLocal(-11, 2.0, -9.5, tv), outS);           // outside: look down the street, where they are walking
   if (best >= 0) {
     const w = works[best]; w.art.getWorldPosition(tgt);
     const side = best % 2 === 0 ? -1 : 1;
@@ -695,7 +760,8 @@ function frame(now) {
   // depth of field focuses on what you're looking at
   const focusD = best >= 0 && bv > 0.3 ? camera.position.distanceTo(tgt) : 9;
   lastFocus += (focusD - lastFocus) * ease(3.2, dt); bokeh.uniforms.focus.value = lastFocus;
-  bokeh.uniforms.aperture.value = 0.0011 * (1 - bv) + 0.00025;   // at a photo: a narrow blur so the photo itself stays sharp
+  const outA = Math.min(1, Math.max(0, (END + 1.5 - camZ) / 4));
+  bokeh.uniforms.aperture.value = (0.0011 * (1 - bv) + 0.00025) * (1 - 0.8 * outA);   // outside: a deep, clear view down the street   // at a photo: a narrow blur so the photo itself stays sharp
 
   const viewing = best >= 0 && bv > 0.6;
   document.body.classList.toggle("viewing", viewing);
@@ -704,13 +770,17 @@ function frame(now) {
 
   // chapter and colour grade
   let nearI = 0; works.forEach(w => { if (camZ - 2 < zOf(w.i) + GAP * 0.5) nearI = w.i; });
-  setChapter(chapterOf(nearI));
+  setChapter(camZ < END + 0.5 ? CH.length : chapterOf(nearI));
   const g = ease(1.1, dt);
   scene.fog.color.lerp(fogTarget, g); scene.background.copy(scene.fog.color);
   amb.color.lerp(lightTarget, g); hemi.color.lerp(lightTarget, g); endGlow.color.lerp(lightTarget, g);
   tmp.copy(lightTarget).multiplyScalar(2.6); ceilLine.color.lerp(tmp, g);
   dustMat.uniforms.uC.value.lerp(lightTarget, g);
-  endGlow.position.set(bendX(camZ - 12), HT * 0.6, camZ - 12);
+  endGlow.position.set(pathX(camZ - 12), HT * 0.6, camZ - 12);
+  sky.position.copy(camera.position);
+  roadMirror.visible = camZ < END + 26; mirror.visible = camZ > END - 1;
+  const inF = camZ < END + 0.5 ? [16, 120] : [10, 56];
+  scene.fog.near += (inF[0] - scene.fog.near) * g; scene.fog.far += (inF[1] - scene.fog.far) * g;
 
   // hand the four spotlights to the four works just ahead of (or at) the camera
   const near4 = works.map(w => [w, Math.abs(camZ - 1.5 - zOf(w.i))]).sort((a, b) => a[1] - b[1]).slice(0, 4).map(a => a[0]);
@@ -719,7 +789,7 @@ function frame(now) {
     s.userData.w = w.i; s.intensity = 0; w.anchor.localToWorld(s.position.set(0, HT - 0.2, 1.2)); w.art.getWorldPosition(s.target.position); });
   spots.forEach(s => { const w = works[s.userData.w]; const want = w ? 14 * w.lit : 0; s.intensity += (want - s.intensity) * ease(4, dt); });
 
-  const atEnd = camZ < LAST - 4;
+  const atEnd = camZ < END - 1.6;    // stepped out onto the street
   if (atEnd !== endShown) { endShown = atEnd; document.body.classList.toggle("end", atEnd); if (MU) MU.setEnd(atEnd); if (atEnd) setTimeout(fxEnd, 900); }
   const prog = (MINZ - camZ) / (MINZ - MAXZ);
   $("bar").style.width = $("dot").style.left = (prog * 100).toFixed(2) + "%";
