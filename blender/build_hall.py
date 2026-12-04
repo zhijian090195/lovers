@@ -16,7 +16,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "hall"); os.makedirs(OUT, exist_ok=True)
 PHOTOS = json.load(open(os.path.join(ROOT, "blender", "photos.json")))
 TORII_CH = 3
-CH_FROM = [0, 1, 7, 9, 12, 16]
+CH_FROM = [0, 1, 10, 12, 16, 20]
 
 # ---- must match index.html ----
 W, HT, GAP, START, PY, Z0 = 3.4, 4.2, 6.6, -8.0, 1.68, 8.0
