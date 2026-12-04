@@ -274,6 +274,18 @@ def build_street():
         b.box(TE, x + w / 2, h - 0.2, ZF + 0.18, w, 0.4, 0.36, fm)               # cornice
         b.box(TE, x + w / 2, 3.55, ZF + 0.08, w, 0.2, 0.16, fm)                  # shopfront fascia
         facade_quad(b, x + 0.5, x + w - 0.5, 0.15, 3.3, ZF + 0.02, "shop")      # lit shop window
+        # shopfront joinery: frame, mullions, transom, a glazed door, a sign board above
+        sx0, sx1 = x + 0.5, x + w - 0.5
+        for xx in (sx0, sx1): b.box(TE, xx, 1.72, ZF + 0.06, 0.12, 3.2, 0.1, "metal")
+        b.box(TE, (sx0 + sx1) / 2, 0.22, ZF + 0.07, sx1 - sx0, 0.24, 0.14, "metal")   # stall riser
+        b.box(TE, (sx0 + sx1) / 2, 2.62, ZF + 0.06, sx1 - sx0, 0.07, 0.08, "metal")    # transom
+        b.box(TE, (sx0 + sx1) / 2, 3.28, ZF + 0.06, sx1 - sx0, 0.08, 0.08, "metal")
+        nm = max(2, int((sx1 - sx0) / 1.25)); dxm = (sx1 - sx0) / nm
+        door = random.randrange(nm)
+        for i in range(1, nm): b.box(TE, sx0 + dxm * i, 1.5, ZF + 0.06, 0.05, 2.7, 0.06, "metal")
+        b.box(TE, sx0 + dxm * (door + 0.5), 1.5, ZF + 0.065, 0.04, 2.24, 0.04, "metal")      # door handle rail
+        facade_quad(b, sx0 + dxm * door + 0.08, sx0 + dxm * (door + 1) - 0.08, 0.34, 2.56, ZF + 0.035, "glass")   # the door is darker glass
+        b.box(TE, (sx0 + sx1) / 2, 3.9, ZF + 0.1, min(sx1 - sx0, 4.2), 0.42, 0.06, "awning" if aw == "awning2" else "awning2")   # sign board
         b.box(TE, x + w / 2, 3.35, ZF + 0.6, w - 0.6, 0.1, 1.2, aw)              # awning
         cols = max(2, int((w - 1.0) / 1.7)); step = (w - 1.2) / cols
         for row, y in enumerate(range(5, int(h) - 1, 3)):
@@ -281,6 +293,10 @@ def build_street():
                 cx = x + 0.6 + step * (c + 0.5)
                 lit = random.random() < 0.42
                 facade_quad(b, cx - 0.42, cx + 0.42, y, y + 1.5, ZF + 0.03, "win" if lit else "glass")
+                b.box(TE, cx, y - 0.06, ZF + 0.08, 1.06, 0.08, 0.16, "curb")                       # sill
+                b.box(TE, cx, y + 1.56, ZF + 0.05, 1.0, 0.1, 0.08, fm)                             # lintel
+                b.box(TE, cx, y + 0.75, ZF + 0.045, 0.04, 1.5, 0.04, "metal")                    # glazing bar
+                b.box(TE, cx, y + 0.95, ZF + 0.045, 0.84, 0.04, 0.04, "metal")
         x += w
     # strings of lights across the street, museum front to the buildings, gently sagging
     for k, xs in enumerate(range(-27, 28, 6)):
