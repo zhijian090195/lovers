@@ -121,13 +121,18 @@ window.SHOWROOM_CONFIG = {
   .snd.on .bars i { animation:eq 1.6s ease-in-out infinite; }
   .snd.on .bars i:nth-child(2) { animation-delay:-.5s; } .snd.on .bars i:nth-child(3) { animation-delay:-1s; }
   @keyframes eq { 0%,100% { height:3px; } 50% { height:12px; } }
+  .roamhint { position:fixed; left:50%; bottom:92px; transform:translateX(-50%); z-index:2; color:var(--ivory); opacity:0; pointer-events:none; transition:opacity 1.2s ease; text-align:center; white-space:nowrap; text-shadow:0 1px 14px rgba(0,0,0,.8); }
+  body.roam .roamhint { opacity:.85; } body.roam.moved .roamhint { opacity:0; transition-delay:4s; }
+  body.roam.moved .outro { opacity:0; transition-delay:0s; }
+  .back { position:fixed; left:40px; bottom:64px; z-index:3; background:none; border:0; color:var(--taupe); cursor:pointer; padding:8px 0; opacity:0; pointer-events:none; transition:opacity .8s ease, color .4s ease; }
+  .back:hover { color:var(--ivory); } body.roam .back { opacity:1; pointer-events:auto; }
   .fallback { position:fixed; inset:0; display:none; place-items:center; color:var(--taupe); }
   body.nogl .fallback { display:grid; }
 
   @media (max-width:720px) {
     .tl { top:22px; left:22px; } .tr { top:18px; right:22px; } .tr .roman { font-size:24px; }
     .cap { left:22px; right:22px; bottom:72px; } .ctrls { right:22px; bottom:44px; gap:20px; } .meter { left:22px; right:22px; bottom:28px; gap:14px; }
-    .caps { letter-spacing:.3em; }
+    .caps { letter-spacing:.3em; } .back { left:22px; bottom:44px; } .roamhint { bottom:78px; }
   }
   @media (prefers-reduced-motion: reduce) { .intro h1, .intro p, .intro .hint { animation-duration:.01s; animation-delay:0s; } }
 </style>
@@ -151,6 +156,8 @@ window.SHOWROOM_CONFIG = {
   <div class="meter caps"><span id="y0"></span><span class="line"><i id="bar"></i><em id="dot"></em></span><span id="y1"></span></div>
 </div>
 <div class="intro"><h1 class="serif" id="hTitle"></h1><p class="caps" id="hSub"></p><div class="hint caps" id="hHint"></div></div>
+<div class="roamhint caps" id="roamHint"></div>
+<button class="back caps" id="back" type="button">← 回到展廳</button>
 <div class="outro"><h2 class="serif" id="oTitle"></h2><p class="caps" id="oSub"></p></div>
 <div class="fallback"><p>這個頁面需要 WebGL。</p></div>
 
@@ -474,7 +481,7 @@ new GLTFLoader().load("assets/people/walker.glb", gltf => {
 }, undefined, e => console.warn("visitors unavailable", e));
 const STREET_YAW = Math.atan2(-C_END, S_END), DOOR_OUT = 3.4, tv = new THREE.Vector3();
 function updateCouple(a, dt) {
-  const outside = camZ < END + 0.5;
+  const outside = RM.on || camZ < END + 0.5;
   if (!outside && (a.done || a.stage === 1) && camZ > END + 8) { a.done = false; a.stage = 0; respawn(a, 7); }   // walked back inside: start again
   let speed = a.v;
   if (a.stage === 0) {
@@ -599,16 +606,76 @@ function walk(dz) {
   else stops.forEach(s => { if (s > from + 0.05 && s <= to && (hit === null || s < hit)) hit = s; });
   if (hit !== null) lockAt(hit, C.dwellMs); else targetZ = to;
 }
-addEventListener("wheel", e => { e.preventDefault(); walk(e.deltaY * 0.0105); }, { passive: false });
-let touchY = null;
-addEventListener("touchstart", e => { touchY = e.touches[0].clientY; lastInput = 0; }, { passive: true });
-addEventListener("touchmove", e => { if (touchY == null) return; const y = e.touches[0].clientY; walk((touchY - y) * 0.028); touchY = y; }, { passive: true });
+/* ---------- the street: once outside you walk freely ---------- */
+const RM = { on: false, x: 0, z: -OUTD, yaw: 0, pitch: 0, vx: 0, vz: 0, push: 0, keys: new Set(), moved: false, t0: 0 };
+const RB = { x0: -37, x1: 37, z0: -16.3, z1: -0.95 };              // pavement to pavement, never into a building
+const toLocal = (X, Z) => { const dX = X - bendX(END), dZ = Z - END; return [dX * C_END - dZ * S_END, dX * S_END + dZ * C_END]; };
+$("roamHint").textContent = matchMedia("(pointer: coarse)").matches ? "左右滑動環顧 · 上下滑動行走" : "拖曳環顧 · WASD / 方向鍵行走 · 滾輪前進";
+function enterRoam() {
+  if (RM.on) return;
+  RM.on = true; RM.moved = false; RM.t0 = performance.now();
+  [RM.x, RM.z] = toLocal(camera.position.x, camera.position.z);
+  const d = new THREE.Vector3(); camera.getWorldDirection(d);
+  const [dx, dz] = [d.x * C_END - d.z * S_END, d.x * S_END + d.z * C_END];
+  RM.yaw = Math.atan2(-dx, -dz); RM.pitch = Math.asin(Math.max(-0.5, Math.min(0.5, d.y)));
+  RM.vx = RM.vz = RM.push = 0;
+  document.body.classList.add("roam");
+}
+function leaveRoam() {
+  RM.on = false; document.body.classList.remove("roam", "moved");
+  camZ = END + 0.4; lockAt(stops[stops.length - 1], C.dwellMs);
+}
+$("back").addEventListener("click", leaveRoam);
+function roamMoved() { if (!RM.moved) { RM.moved = true; document.body.classList.add("moved"); } }
+addEventListener("wheel", e => {
+  e.preventDefault();
+  if (RM.on) { RM.push += -e.deltaY * 0.012; roamMoved(); return; }
+  walk(e.deltaY * 0.0105);
+}, { passive: false });
+let touchY = null, touchX = null;
+addEventListener("touchstart", e => { touchY = e.touches[0].clientY; touchX = e.touches[0].clientX; lastInput = 0; }, { passive: true });
+addEventListener("touchmove", e => {
+  if (touchY == null) return;
+  const y = e.touches[0].clientY, x = e.touches[0].clientX;
+  if (RM.on) { RM.yaw += (x - touchX) * 0.006; RM.push += (y - touchY) * 0.05; roamMoved(); }
+  else walk((touchY - y) * 0.028);
+  touchY = y; touchX = x;
+}, { passive: true });
+let dragAt = null;
+canvas.addEventListener("pointerdown", e => { if (RM.on && e.pointerType === "mouse") { dragAt = [e.clientX, e.clientY]; canvas.style.cursor = "grabbing"; } });
+addEventListener("pointermove", e => {
+  if (!RM.on || !dragAt) return;
+  RM.yaw += (e.clientX - dragAt[0]) * 0.004; RM.pitch = Math.max(-0.45, Math.min(0.5, RM.pitch + (e.clientY - dragAt[1]) * 0.003));
+  dragAt = [e.clientX, e.clientY]; roamMoved();
+});
+addEventListener("pointerup", () => { dragAt = null; canvas.style.cursor = ""; });
+const MOVE_KEYS = { w: 1, arrowup: 1, s: 1, arrowdown: 1, a: 1, arrowleft: 1, d: 1, arrowright: 1, shift: 1 };
+addEventListener("keyup", e => RM.keys.delete(e.key.toLowerCase()));
+addEventListener("blur", () => RM.keys.clear());
+function updateRoam(dt) {
+  const k = RM.keys, run = k.has("shift") ? 2 : 1;
+  let f = (k.has("w") || k.has("arrowup") ? 1 : 0) - (k.has("s") || k.has("arrowdown") ? 1 : 0);
+  let st = (k.has("d") ? 1 : 0) - (k.has("a") ? 1 : 0);
+  RM.yaw += ((k.has("arrowleft") ? 1 : 0) - (k.has("arrowright") ? 1 : 0)) * 1.6 * dt;
+  f += Math.max(-1.5, Math.min(1.5, RM.push)); RM.push *= Math.pow(0.02, dt);
+  const sp = 2.1 * run, sy = Math.sin(RM.yaw), cy = Math.cos(RM.yaw);
+  const wx = (-sy * f + cy * st) * sp, wz = (-cy * f - sy * st) * sp;
+  RM.vx += (wx - RM.vx) * ease(6, dt); RM.vz += (wz - RM.vz) * ease(6, dt);
+  RM.x = Math.max(RB.x0, Math.min(RB.x1, RM.x + RM.vx * dt)); RM.z = Math.max(RB.z0, Math.min(RB.z1, RM.z + RM.vz * dt));
+  const speed = Math.hypot(RM.vx, RM.vz);
+  endLocal(RM.x, EYE + (reduce ? 0 : Math.sin(performance.now() / 1000 * 7.5) * 0.018 * Math.min(1, speed / 2)), RM.z, camera.position);
+  const cp = Math.cos(RM.pitch), lx = -sy * cp, lz = -cy * cp;
+  endLocal(RM.x + lx, camera.position.y + Math.sin(RM.pitch), RM.z + lz, tv);
+  camera.lookAt(tv);
+  if (!RM.moved && performance.now() - RM.t0 > 9000) roamMoved();
+}
 function goStop(dir) {
   startWalk();
   const list = dir > 0 ? stops.filter(s => s < targetZ - 0.05) : stops.filter(s => s > targetZ + 0.05);
   if (list.length) lockAt(dir > 0 ? Math.max(...list) : Math.min(...list), C.dwellMs); else { targetZ = dir > 0 ? MAXZ : MINZ; locked = false; }
 }
 addEventListener("keydown", e => {
+  if (RM.on) { const key = e.key.toLowerCase(); if (MOVE_KEYS[key]) { e.preventDefault(); RM.keys.add(key); roamMoved(); } return; }
   if (["ArrowDown", "PageDown", " ", "ArrowRight"].includes(e.key)) { e.preventDefault(); goStop(1); }
   if (["ArrowUp", "PageUp", "ArrowLeft"].includes(e.key)) { e.preventDefault(); goStop(-1); }
 });
@@ -742,7 +809,8 @@ function frame(now) {
   ptrS.lerp(ptr, ease(2.2, dt));
   Lk.x += ptrS.x * 0.35; Lk.y += ptrS.y * 0.2;
   lookS.lerp(Lk, ease(4.5, dt));
-  camera.position.copy(P); camera.lookAt(lookS);
+  if (!RM.on && targetZ <= EXITZ + 0.01 && camZ < EXITZ + 0.15) enterRoam();
+  if (RM.on) updateRoam(dt); else { camera.position.copy(P); camera.lookAt(lookS); }
 
   // light each work as you approach; the one you stand at is brightest
   works.forEach(w => {
@@ -760,7 +828,7 @@ function frame(now) {
   // depth of field focuses on what you're looking at
   const focusD = best >= 0 && bv > 0.3 ? camera.position.distanceTo(tgt) : 9;
   lastFocus += (focusD - lastFocus) * ease(3.2, dt); bokeh.uniforms.focus.value = lastFocus;
-  const outA = Math.min(1, Math.max(0, (END + 1.5 - camZ) / 4));
+  const outA = RM.on ? 1 : Math.min(1, Math.max(0, (END + 1.5 - camZ) / 4));
   bokeh.uniforms.aperture.value = (0.0011 * (1 - bv) + 0.00025) * (1 - 0.8 * outA);   // outside: a deep, clear view down the street   // at a photo: a narrow blur so the photo itself stays sharp
 
   const viewing = best >= 0 && bv > 0.6;
@@ -770,7 +838,7 @@ function frame(now) {
 
   // chapter and colour grade
   let nearI = 0; works.forEach(w => { if (camZ - 2 < zOf(w.i) + GAP * 0.5) nearI = w.i; });
-  setChapter(camZ < END + 0.5 ? CH.length : chapterOf(nearI));
+  setChapter(RM.on || camZ < END + 0.5 ? CH.length : chapterOf(nearI));
   const g = ease(1.1, dt);
   scene.fog.color.lerp(fogTarget, g); scene.background.copy(scene.fog.color);
   amb.color.lerp(lightTarget, g); hemi.color.lerp(lightTarget, g); endGlow.color.lerp(lightTarget, g);
@@ -778,8 +846,8 @@ function frame(now) {
   dustMat.uniforms.uC.value.lerp(lightTarget, g);
   endGlow.position.set(pathX(camZ - 12), HT * 0.6, camZ - 12);
   sky.position.copy(camera.position);
-  roadMirror.visible = camZ < END + 26; mirror.visible = camZ > END - 1;
-  const inF = camZ < END + 0.5 ? [16, 120] : [10, 56];
+  roadMirror.visible = RM.on || camZ < END + 26; mirror.visible = !RM.on && camZ > END - 1;
+  const inF = RM.on || camZ < END + 0.5 ? [16, 120] : [10, 56];
   scene.fog.near += (inF[0] - scene.fog.near) * g; scene.fog.far += (inF[1] - scene.fog.far) * g;
 
   // hand the four spotlights to the four works just ahead of (or at) the camera
@@ -789,7 +857,7 @@ function frame(now) {
     s.userData.w = w.i; s.intensity = 0; w.anchor.localToWorld(s.position.set(0, HT - 0.2, 1.2)); w.art.getWorldPosition(s.target.position); });
   spots.forEach(s => { const w = works[s.userData.w]; const want = w ? 14 * w.lit : 0; s.intensity += (want - s.intensity) * ease(4, dt); });
 
-  const atEnd = camZ < END - 1.6;    // stepped out onto the street
+  const atEnd = RM.on || camZ < END - 1.6;    // stepped out onto the street
   if (atEnd !== endShown) { endShown = atEnd; document.body.classList.toggle("end", atEnd); if (MU) MU.setEnd(atEnd); if (atEnd) setTimeout(fxEnd, 900); }
   const prog = (MINZ - camZ) / (MINZ - MAXZ);
   $("bar").style.width = $("dot").style.left = (prog * 100).toFixed(2) + "%";
@@ -800,7 +868,7 @@ function frame(now) {
   requestAnimationFrame(frame);
 }
 requestAnimationFrame(frame);
-window.__gallery = { scene, mirror, veil, bokeh, bloom, film, composer, renderer, camera, works, stops, get camZ() { return camZ; }, get targetZ() { return targetZ; }, get locked() { return locked; }, people, walk, goStop };
+window.__gallery = { scene, mirror, veil, bokeh, bloom, film, composer, renderer, camera, works, stops, get camZ() { return camZ; }, get targetZ() { return targetZ; }, get locked() { return locked; }, people, roam: RM, walk, goStop };
 </script>
 </body>
 </html>
