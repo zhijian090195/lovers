@@ -4,6 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#0b0908">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Us">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="assets/icon-180.png">
 <meta name="robots" content="noindex">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' fill='%230b0908'/%3E%3Crect x='18' y='14' width='28' height='36' fill='none' stroke='%23c9a86a' stroke-width='2'/%3E%3C/svg%3E">
 <title>我們走過的每一天 — A Gallery of Us</title>
@@ -102,7 +108,12 @@ window.SHOWROOM_CONFIG = {
   .outro h2 { font-size:clamp(34px, 5vw, 70px); font-weight:300; letter-spacing:.14em; }
   .outro p { margin-top:20px; color:var(--gold); }
 
-  .snd { position:absolute; right:40px; bottom:64px; pointer-events:auto; background:none; border:0; cursor:pointer; color:var(--taupe);
+  .ctrls { position:absolute; right:40px; bottom:64px; display:flex; gap:26px; pointer-events:auto; }
+  .fs { background:none; border:0; cursor:pointer; color:var(--taupe); display:flex; align-items:center; gap:10px; padding:8px 0; transition:color .4s ease; }
+  .fs:hover { color:var(--ivory); }
+  .fs svg { width:12px; height:12px; stroke:var(--gold); fill:none; stroke-width:1.4; }
+  .fs .x { display:none; } body.isfs .fs .x { display:block; } body.isfs .fs .o { display:none; }
+  .snd { pointer-events:auto; background:none; border:0; cursor:pointer; color:var(--taupe);
          display:flex; align-items:center; gap:10px; padding:8px 0; transition:color .4s ease; }
   .snd:hover, .snd.on { color:var(--ivory); }
   .snd .bars { display:flex; align-items:flex-end; gap:2px; height:12px; }
@@ -115,7 +126,7 @@ window.SHOWROOM_CONFIG = {
 
   @media (max-width:720px) {
     .tl { top:22px; left:22px; } .tr { top:18px; right:22px; } .tr .roman { font-size:24px; }
-    .cap { left:22px; right:22px; bottom:72px; } .snd { right:22px; bottom:44px; } .meter { left:22px; right:22px; bottom:28px; gap:14px; }
+    .cap { left:22px; right:22px; bottom:72px; } .ctrls { right:22px; bottom:44px; gap:20px; } .meter { left:22px; right:22px; bottom:28px; gap:14px; }
     .caps { letter-spacing:.3em; }
   }
   @media (prefers-reduced-motion: reduce) { .intro h1, .intro p, .intro .hint { animation-duration:.01s; animation-delay:0s; } }
@@ -130,7 +141,13 @@ window.SHOWROOM_CONFIG = {
   <div class="tl caps"><b id="brand"></b><br><span id="since"></span></div>
   <div class="tr" id="tr"><div class="roman serif" id="roman"></div><div class="place caps" id="place"></div></div>
   <div class="cap"><div class="caps" id="capMeta"></div><h2 class="serif" id="capTitle"></h2></div>
-  <button class="snd caps" id="snd" type="button" aria-pressed="false"><span class="bars"><i></i><i></i><i></i></span><span id="sndTxt">Sound off</span></button>
+  <div class="ctrls">
+    <button class="fs caps" id="fs" type="button" aria-label="Full screen (F)" hidden>
+      <svg class="o" viewBox="0 0 12 12"><path d="M1 4V1h3M8 1h3v3M11 8v3H8M4 11H1V8"/></svg>
+      <svg class="x" viewBox="0 0 12 12"><path d="M4 1v3H1M11 4H8V1M8 11V8h3M1 8h3v3"/></svg>
+      <span id="fsTxt">Full screen</span></button>
+    <button class="snd caps" id="snd" type="button" aria-pressed="false"><span class="bars"><i></i><i></i><i></i></span><span id="sndTxt">Sound off</span></button>
+  </div>
   <div class="meter caps"><span id="y0"></span><span class="line"><i id="bar"></i><em id="dot"></em></span><span id="y1"></span></div>
 </div>
 <div class="intro"><h1 class="serif" id="hTitle"></h1><p class="caps" id="hSub"></p><div class="hint caps" id="hHint"></div></div>
@@ -556,11 +573,25 @@ function sndUI() { const on = !!(MU && MU.on); sndBtn.classList.toggle("on", on)
 if (!MU || !C.music) sndBtn.hidden = true;
 let musicAsked = false;
 function firstGesture(e) {
-  if (musicAsked || !MU || !C.music || (e && e.target === sndBtn)) return;
+  if (musicAsked || !MU || !C.music || (e && e.target && e.target.closest && e.target.closest("#snd"))) return;
   musicAsked = true; MU.start().then(sndUI); sndUI();
 }
 ["pointerdown", "keydown", "touchend"].forEach(ev => addEventListener(ev, firstGesture, { passive: true }));
 sndBtn.addEventListener("click", () => { musicAsked = true; MU.toggle(); setTimeout(sndUI, 30); });
+
+/* ---------- full screen (not offered where the browser can't do it, e.g. iPhone Safari: add to Home Screen instead) ---------- */
+const fsBtn = $("fs"), root = document.documentElement;
+const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+const fsOK = !!(document.fullscreenEnabled || document.webkitFullscreenEnabled);
+function toggleFS() {
+  if (!fsOK) return;
+  if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+  else { const r = (root.requestFullscreen || root.webkitRequestFullscreen).call(root, { navigationUI: "hide" }); if (r && r.catch) r.catch(() => {}); }
+}
+function fsUI() { const on = !!fsEl(); document.body.classList.toggle("isfs", on); $("fsTxt").textContent = on ? "Exit" : "Full screen"; }
+if (fsOK) { fsBtn.hidden = false; fsBtn.addEventListener("click", toggleFS); }
+["fullscreenchange", "webkitfullscreenchange"].forEach(ev => document.addEventListener(ev, () => { fsUI(); setTimeout(resize, 60); }));
+addEventListener("keydown", e => { if ((e.key === "f" || e.key === "F") && !e.metaKey && !e.ctrlKey && !e.altKey) toggleFS(); });
 
 /* ---------- hit effects (AICDE FX engine) ---------- */
 const FX = window.AUIFX;
